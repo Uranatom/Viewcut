@@ -6,20 +6,21 @@
 
 Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具。Windows 10 实机验收尚待完成，见 [兼容性说明](docs/windows-compatibility.md)。浏览相机、无人机或本地视频，标记要保留的片段，选完一条素材后一次导出到指定目录。
 
-## 最新版下载
+## 下载 Viewcut v0.7.0
 
-| 版本 | 下载 |
+| 使用场景 | 下载 |
 | --- | --- |
-| Windows 桌面版 · Win10 22H2 / Win11 x64 | [下载安装包](https://github.com/Uranatom/Viewcut/releases/latest/download/Viewcut-Setup-x64.exe) |
-| 网页版启动器 · Windows x64 | [下载单文件 EXE](https://github.com/Uranatom/Viewcut/releases/latest/download/Viewcut-Web-Windows.exe) |
-| 网页版启动器 · Mac Apple Silicon | [下载 Mac 应用](https://github.com/Uranatom/Viewcut/releases/latest/download/Viewcut-Web-macOS-AppleSilicon.zip) |
-| 网页版启动器 · Mac Intel | [下载 Mac 应用](https://github.com/Uranatom/Viewcut/releases/latest/download/Viewcut-Web-macOS-Intel.zip) |
+| Windows 10 22H2 / 11 x64 桌面版，适合大文件和批量粗剪 | [安装向导](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Setup-x64.exe) |
+| Windows x64 网页版，双击启动 | [单文件 EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-Windows.exe) |
+| macOS 15+ 网页版，Apple Silicon | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-macOS-AppleSilicon.zip) |
+| macOS 15+ 网页版，Intel | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-macOS-Intel.zip) |
+| 自行部署网页 | [静态网页包](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-Static.zip) |
 
-[全部发布文件与更新说明](https://github.com/Uranatom/Viewcut/releases/latest) · [自行部署的静态网页包](https://github.com/Uranatom/Viewcut/releases/latest/download/Viewcut-Web-Static.zip)
+[更新说明](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.0) · [最新版](https://github.com/Uranatom/Viewcut/releases/latest) · [源码](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Source.zip) · [SHA-256 校验值](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/SHA256SUMS.txt)
 
 ## 桌面版 Quick Start
 
-1. 下载并运行 Windows 安装包，选择安装目录和是否创建桌面快捷方式，然后打开 Viewcut。
+1. 下载并运行 `Viewcut-Setup-x64.exe`，选择安装目录和是否创建桌面快捷方式，然后打开 Viewcut。
 2. **将视频直接拖到播放器区域**；也可在右侧文件页中双击视频。
 3. 用 Space 播放／暂停，按 **I** 标记起点、按 **O** 标记终点；重复操作可保留多个片段。O 只做标记，不会自动导出。
 4. 选择保存目录，点击时间轴右侧的**导出图标**，一次导出当前视频的全部片段。按钮名称和快捷键可通过鼠标悬停查看。
@@ -34,9 +35,18 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 
 视频始终在本机处理，不上传。Mac 启动包目前为未公证测试版，首次打开可能需要按系统安全提示允许；Mac 端的浏览器与验收范围见[启动器说明](launcher/README.md)。Windows 10 实机验收状态见[兼容性说明](docs/windows-compatibility.md)。
 
+**自行部署**：解压静态网页包，把全部文件放在同一个 HTTPS 站点目录中，确保服务器以 `application/wasm` 提供 WASM 文件。用浏览器访问站点地址。日常本机使用请直接下载对应平台的启动器。
+
+## v0.7.0 快速上手
+
+- 右侧切换到「大图标」查看视频缩略图，双击加载素材。无法提取画面时显示视频图标。
+- 在控制栏点击水平镜像或顺时针旋转 90°。悬停倍速按钮选择常用档位，右键输入 0.1–10 倍。设置应用于当前素材的所有待导出片段，标记始终按原片时间计算。
+- 原速且无画面变换时使用无损快切。变速、旋转或镜像会重新编码。网页版单个转码输出上限约 256 MiB。
+- 在偏好设置中选择跟随系统、浅色或深色，再打开 Aa 菜单切换配色。点击「恢复默认主题」可回到初始配色。
+
 ## 详细操作
 
-1. 运行 `artifacts\Setup\Viewcut-0.7.0-Setup-x64.exe`，选择安装位置和快捷方式，再从开始菜单打开 Viewcut。也可以直接运行 `artifacts\Viewcut\Viewcut.exe`。
+1. 运行 `Viewcut-Setup-x64.exe`。安装时可选择快捷方式和资源管理器右键菜单。
 2. 在右侧「文件」浏览文件夹。可用地址栏、常用位置或磁盘入口导航，支持后退、前进、上一级、刷新和当前目录搜索。「大图标」与「列表」按钮可切换视图。双击文件夹进入，双击视频后加载到播放器。外部右键视频仍可直接播放，右键文件夹则打开文件浏览器。
 3. 用空格键播放／暂停，左右方向键跳转三秒。按 `I` 标记起点，按 `O` 标记终点，按 `N`／`P` 查看下一条／上一条。标记会自动保存，选完后点击「导出当前素材全部片段」开始批量导出，每段生成一个文件。首次导出时可选择保存目录。
 4. 时间轴上的色块代表要保留的片段。悬停在时间轴上可查看对应画面，点击可移动播放头。点选色块后拖动左、右手柄，预览会跟随边界。滚轮缩放时间轴，按住 Shift 滚轮平移，「全览」恢复整条素材。
@@ -46,13 +56,11 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 8. 右键片段选择「删除」，或选中后按 Delete／Backspace，可删除片段标记。按住 Ctrl 点击时间轴上的多个片段，或在侧栏「片段」列表多选后，可使用「删除选中片段」或键盘批量删除。已提交的导出任务和导出的视频会保留。
 9. 操作按钮统一以图标显示，鼠标悬停可查看名称和快捷键；片段和导出数量显示在角标中。点击顶部与保存目录按钮并列的「偏好设置」，可即时切换简体中文／English，以及五组深浅配色和跟随系统模式。设置自动保存，切换不会重新加载视频或更改片段、导出任务。
 
-偏好设置中先选择跟随系统、浅色或深色，再从 Aa 菜单选择主题。五组配色分别是 Viewcut、石墨黑／暖纸白、午夜蓝／冰川蓝、GitHub、鸢尾紫／丁香紫。切换模式时保留主题组，色值随之更新。大图标视图按需提取视频缩略图，无法解码时显示文件图标。
-
-控制栏支持水平镜像和顺时针旋转 90°。悬停倍速按钮可选 0.5、1.0、1.5、2.0、3.0 倍，右键输入 0.1–10 倍。设置按素材保存，立即作用于预览和该素材之后导出的所有片段。时间轴始终按原片计时。调整画面或倍速后会重新编码，网页端每个转码输出限约 256 MiB。
+五组配色分别是 Viewcut、石墨黑／暖纸白、午夜蓝／冰川蓝、GitHub、鸢尾紫／丁香紫。切换模式时保留主题组。常用倍速为 0.5、1.0、1.5、2.0 和 3.0 倍。
 
 无调整时导出采用无损快切，起点可能提前到附近的关键帧。支持 MP4、MOV、M4V、MKV、WebM、AVI、TS 和 M2TS，原速无调整时保留原容器及音视频轨。网页端在浏览器无法直接播放时会生成本地兼容预览，导出仍使用原素材。标记、保存目录和任务记录位于 `%LOCALAPPDATA%\Viewcut\session.json`。旧版片段记录会自动恢复成可编辑标记。
 
-文件浏览器的大图标优先使用 Windows 已缓存的缩略图，没有缩略图时显示视频图标。
+文件浏览器的大图标优先使用 Windows 已缓存的缩略图，缓存未命中时在后台抽帧，无法解码才显示视频图标。
 
 ## 撤销与重做
 
