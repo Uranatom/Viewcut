@@ -11,8 +11,10 @@ internal sealed class PreferencesDialog : Form
     private readonly Pill[] colors = [new(), new(), new()];
     private readonly ContextMenuStrip menu = EditorTheme.ContextMenu();
     private bool updating;
+    private readonly CancellationTokenSource lifetime = new();
 
-    public PreferencesDialog(Func<string, bool> setLanguage, Func<string, bool> setTheme)
+    public PreferencesDialog(Func<string, bool> setLanguage, Func<string, bool> setTheme,
+        Func<CancellationToken, Task<Version?>>? checkRelease = null)
     {
         AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -71,8 +73,41 @@ internal sealed class PreferencesDialog : Form
             Anchor = AnchorStyles.Left, ForeColor = EditorTheme.Accent, Cursor = Cursors.Hand };
         reset.FlatAppearance.BorderSize = 0;
         reset.Click += (_, _) => { setTheme(EditorTheme.DefaultMode); ApplyPreferences(); };
-        layout.Controls.Add(reset,0,6);
-        layout.Controls.Add(close,1,6);
+        var check = new Button { Name = "checkUpdates", Text = L.T("检查更新"), AutoSize = true,
+            Anchor = AnchorStyles.Right, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand };
+        check.FlatAppearance.BorderSize = 0;
+        var status = new Label { Name = "updateStatus", Text = $"v{ReleaseCheck.Current}", AutoSize = true,
+            Anchor = AnchorStyles.Right, ForeColor = EditorTheme.Muted };
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, ColumnCount = 4, RowCount = 1 };
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        footer.Controls.AddRange([reset, status, check, close]);
+        layout.Controls.Add(footer,0,6);
+        layout.SetColumnSpan(footer,2);
+        check.Click += async (_, _) =>
+        {
+            UpdateNotice.ManualCheckStarted = true;
+            check.Enabled = false;
+            status.Text = L.T("正在检查…");
+            var token = lifetime.Token;
+            try
+            {
+                var latest = await Task.Run(() => (checkRelease ?? ReleaseCheck.LatestAsync)(token), token);
+                if (token.IsCancellationRequested || !Visible) return;
+                if (latest is null) status.Text = L.T("检查失败，请重试");
+                else if (latest <= ReleaseCheck.Current) status.Text = L.T("已是最新版");
+                else
+                {
+                    status.Text = $"v{ReleaseCheck.Current}";
+                    using var notice = new UpdateNotice(latest) { StartPosition = FormStartPosition.CenterParent };
+                    notice.ShowDialog(this);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            finally { if (!token.IsCancellationRequested) check.Enabled = true; }
+        };
         Controls.Add(layout);
         AcceptButton = CancelButton = close;
         L.Changed += ApplyPreferences;
@@ -253,8 +288,10 @@ internal sealed class PreferencesDialog : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !IsDisposed)
         {
+            lifetime.Cancel();
+            lifetime.Dispose();
             L.Changed -= ApplyPreferences;
             EditorTheme.Changed -= ApplyPreferences;
             foreach (ToolStripItem item in menu.Items) item.Image?.Dispose();

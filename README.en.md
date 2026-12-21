@@ -22,7 +22,7 @@ clips from a video in one batch.
 
 ## Desktop Quick Start
 
-Starting with desktop v0.7.2, Viewcut checks GitHub for a stable release in the background after the main window opens. Choose **View release** to open GitHub or **Not now** to keep editing. Viewcut never downloads or installs updates automatically. To upgrade, close Viewcut and run the installer in the existing directory to keep preferences and clip history.
+Starting with desktop v0.7.2, Viewcut checks GitHub for a stable release in the background after the main window opens. You can also select **Check for updates** in Preferences. Choose **View release** to open GitHub or **Not now** to keep editing. Viewcut never downloads or installs updates automatically. To upgrade, close Viewcut and run the installer in the existing directory to keep preferences and clip history.
 
 1. Download and run `Viewcut-Setup-x64.exe`. Choose the install folder and optional desktop shortcut, then open Viewcut.
 2. **Drop a video directly onto the player**, or double-click a video in the sidebar.

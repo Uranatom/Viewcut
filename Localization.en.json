@@ -1,4 +1,8 @@
 {
+  "检查更新": "Check for updates",
+  "正在检查…": "Checking…",
+  "已是最新版": "Up to date",
+  "检查失败，请重试": "Check failed. Try again.",
   "发现新版 Viewcut {0}": "Viewcut {0} is available",
   "当前版本为 {0}。可在 GitHub 查看更新说明并自行下载。": "You’re using {0}. View release notes and download the update on GitHub.",
   "稍后再说": "Not now",

@@ -11,7 +11,7 @@ AppDomain.CurrentDomain.UnhandledException += (_, error) =>
 
 if (args is ["--updates-live"])
 {
-    var latest = ReleaseCheck.LatestAsync(new Version(0, 0, 0), CancellationToken.None).GetAwaiter().GetResult();
+    var latest = ReleaseCheck.LatestAsync(CancellationToken.None).GetAwaiter().GetResult();
     if (latest is null) throw new Exception("No stable desktop release returned");
     Console.WriteLine($"GitHub: {latest}, local: {ReleaseCheck.Current}");
     return;

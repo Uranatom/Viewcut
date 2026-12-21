@@ -25,9 +25,9 @@ internal static class UpdateRegression
         void Check(string body, string? expected = null, HttpStatusCode status = HttpStatusCode.OK, bool cancel = false)
         {
             using var client = new HttpClient(new Reply(body, status));
-            var result = ReleaseCheck.FindAsync(client, new Version(0, 9, 1), new CancellationToken(cancel))
+            var result = ReleaseCheck.FindAsync(client, new CancellationToken(cancel))
                 .GetAwaiter().GetResult();
-            if (result?.ToString() != expected) throw new Exception($"Unexpected update result for {body}");
+            if ((result > new Version(0, 9, 1) ? result.ToString() : null) != expected) throw new Exception($"Unexpected update result for {body}");
         }
         Check(valid, "0.10.0");
         foreach (var tag in new[] { "v0.9.0", "v0.9.1", "v0.11.0-beta", "v1.0.0/other", "v1.2", "v1.2.3.4" })
@@ -58,6 +58,41 @@ internal static class UpdateRegression
             image.Save(Path.Combine(output, language + ".png"));
             ((Button)popup.CancelButton!).PerformClick();
             if (popup.Visible) throw new Exception("Dismissal failed");
+            Version? reply = null;
+            using var preferences = new PreferencesDialog(_ => false, _ => false, _ => Task.FromResult(reply));
+            preferences.Show();
+            var check = (Button)preferences.Controls.Find("checkUpdates", true).Single();
+            var status = preferences.Controls.Find("updateStatus", true).Single();
+            void WaitFor(Func<bool> ready)
+            {
+                var timeout = Environment.TickCount64 + 3000;
+                while (!ready() && Environment.TickCount64 < timeout)
+                {
+                    Application.DoEvents();
+                    Thread.Sleep(5);
+                }
+                if (!ready()) throw new Exception("Manual update check timed out");
+            }
+            check.PerformClick();
+            WaitFor(() => check.Enabled);
+            if (status.Text != L.T("检查失败，请重试")) throw new Exception("Missing failure message");
+            reply = ReleaseCheck.Current;
+            check.PerformClick();
+            WaitFor(() => check.Enabled);
+            if (status.Text != L.T("已是最新版")) throw new Exception("Missing current version message");
+            reply = new Version(99, 0, 0);
+            using var dismiss = new System.Windows.Forms.Timer { Interval = 50 };
+            var shown = false;
+            dismiss.Tick += (_, _) =>
+            {
+                if (Application.OpenForms.OfType<UpdateNotice>().FirstOrDefault() is not { } notice) return;
+                shown = notice.Text.Contains("99.0.0");
+                notice.Close();
+            };
+            dismiss.Start();
+            check.PerformClick();
+            WaitFor(() => check.Enabled);
+            if (!shown) throw new Exception("Missing manual release notice");
         }
         Console.WriteLine("PASS bilingual notification dismissal");
     }

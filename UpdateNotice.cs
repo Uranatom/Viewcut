@@ -11,7 +11,7 @@ internal static class ReleaseCheck
     internal static readonly Version Current = new(typeof(Program).Assembly.GetName().Version!.ToString(3));
     private const string Latest = "https://api.github.com/repos/Uranatom/Viewcut/releases/latest";
 
-    internal static async Task<Version?> LatestAsync(Version current, CancellationToken token)
+    internal static async Task<Version?> LatestAsync(CancellationToken token)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(10));
@@ -20,7 +20,7 @@ internal static class ReleaseCheck
             using var client = CreateClient(true);
             try
             {
-                return await FindAsync(client, current, deadline.Token).ConfigureAwait(false);
+                return await FindAsync(client, deadline.Token).ConfigureAwait(false);
             }
             catch (HttpRequestException ex) when (
                 ex.InnerException is SocketException { SocketErrorCode: SocketError.ConnectionRefused } &&
@@ -28,7 +28,7 @@ internal static class ReleaseCheck
             {
                 // A local proxy app may have exited while Windows still points at its port.
                 using var direct = CreateClient(false);
-                return await FindAsync(direct, current, deadline.Token).ConfigureAwait(false);
+                return await FindAsync(direct, deadline.Token).ConfigureAwait(false);
             }
         }
         catch (HttpRequestException) { return null; }
@@ -38,12 +38,12 @@ internal static class ReleaseCheck
         new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = useProxy })
             { MaxResponseContentBufferSize = 512 * 1024 };
 
-    internal static async Task<Version?> FindAsync(HttpClient client, Version current, CancellationToken token)
+    internal static async Task<Version?> FindAsync(HttpClient client, CancellationToken token)
     {
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, Latest);
-            request.Headers.UserAgent.ParseAdd($"Viewcut/{current}");
+            request.Headers.UserAgent.ParseAdd($"Viewcut/{Current}");
             using var response = await client.SendAsync(request, token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) return null;
             using var json = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token).ConfigureAwait(false));
@@ -54,7 +54,7 @@ internal static class ReleaseCheck
                 !release.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String ||
                 tag.GetString() is not string name || !name.StartsWith('v') ||
                 !Version.TryParse(name.AsSpan(1), out var version) || version.Revision >= 0 ||
-                version.Build < 0 || name != $"v{version}" || version <= current ||
+                version.Build < 0 || name != $"v{version}" ||
                 !release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
                 return null;
 
@@ -76,6 +76,7 @@ internal static class ReleaseCheck
 
 internal sealed class UpdateNotice : Form
 {
+    internal static bool ManualCheckStarted { get; set; }
     protected override bool ShowWithoutActivation => true;
 
     internal static async Task CheckAfterStartupAsync(Form owner, CancellationToken token)
@@ -83,8 +84,8 @@ internal sealed class UpdateNotice : Form
         try
         {
             await Task.Delay(2000, token);
-            var latest = await Task.Run(() => ReleaseCheck.LatestAsync(ReleaseCheck.Current, token), token);
-            if (latest is null || token.IsCancellationRequested || owner.IsDisposed || owner.Disposing) return;
+            var latest = await Task.Run(() => ReleaseCheck.LatestAsync(token), token);
+            if (latest is null || latest <= ReleaseCheck.Current || token.IsCancellationRequested || owner.IsDisposed || owner.Disposing) return;
             while (Control.MouseButtons != MouseButtons.None) await Task.Delay(250, token);
             if (Form.ActiveForm == owner && owner.Enabled)
                 ShowNotice();
@@ -98,6 +99,7 @@ internal sealed class UpdateNotice : Form
             }
             void ShowNotice()
             {
+                if (ManualCheckStarted) return;
                 var notice = new UpdateNotice(latest);
                 notice.Load += (_, _) =>
                 {
