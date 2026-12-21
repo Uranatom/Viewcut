@@ -108,10 +108,11 @@ internal static class LayoutRegression
         var dpi = app.DeviceDpi;
         var children = Descendants(dialog).ToArray();
         foreach (var control in children.Reverse()) SendDpiMessage(control.Handle, 0x02E2, (IntPtr)dpi, IntPtr.Zero);
-        var rectangle = new NativeRectangle { Right = 480 * dpi / 96, Bottom = 320 * dpi / 96 };
+        var size = PreferencesDialog.LogicalSize;
+        var rectangle = new NativeRectangle { Right = size.Width * dpi / 96, Bottom = size.Height * dpi / 96 };
         SendMessage(dialog.Handle, 0x02E0, (IntPtr)(dpi | (dpi << 16)), ref rectangle);
         foreach (var control in children) SendDpiMessage(control.Handle, 0x02E3, (IntPtr)dpi, IntPtr.Zero);
-        dialog.ClientSize = new Size(480 * dpi / 96, 320 * dpi / 96);
+        dialog.ClientSize = new Size(size.Width * dpi / 96, size.Height * dpi / 96);
         dialog.PerformLayout();
         foreach (var control in children) control.PerformLayout();
         var clipped = children.FirstOrDefault(control => control.Visible && control.Parent is TableLayoutPanel or FlowLayoutPanel

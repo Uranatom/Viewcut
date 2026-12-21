@@ -1,4 +1,5 @@
 export const strings = {
+  graphite:['石墨黑','Graphite'], paper:['暖纸白','Paper'], midnight:['午夜蓝','Midnight'], ice:['冰川蓝','Glacier'],
   mirror:['水平镜像','Flip horizontally'],rotate:['顺时针旋转 90°','Rotate 90° clockwise'],
   speed:['倍速 · 右键自定义','Playback speed · Right-click to customize'],customRate:['自定义倍速（0.1–10）','Custom speed (0.1–10)'],
   rateCancel:['取消','Cancel'],applyRate:['应用','Apply'],

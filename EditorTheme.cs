@@ -6,21 +6,28 @@ namespace Viewcut;
 
 internal static class EditorTheme
 {
-    private static readonly Color[] Dark = [Color.FromArgb(32, 36, 43), Color.FromArgb(23, 26, 32),
-        Color.FromArgb(43, 49, 58), Color.FromArgb(64, 73, 85), Color.FromArgb(232, 238, 245),
-        Color.FromArgb(172, 184, 199), Color.FromArgb(117, 216, 207), Color.FromArgb(251, 192, 111)];
-    private static readonly Color[] Light = [Color.FromArgb(243, 243, 243), Color.White,
-        Color.FromArgb(250, 250, 250), Color.FromArgb(209, 209, 209), Color.FromArgb(26, 26, 26),
-        Color.FromArgb(93, 93, 93), Color.FromArgb(0, 108, 105), Color.FromArgb(156, 87, 0)];
-    private static readonly Color[] DarkClips = [Dark[6], Color.FromArgb(148, 188, 246),
-        Color.FromArgb(221, 169, 240), Color.FromArgb(241, 190, 128)];
-    private static readonly Color[] LightClips = [Light[6], Color.FromArgb(89, 63, 155),
-        Color.FromArgb(145, 43, 115), Color.FromArgb(131, 81, 0)];
+    // Background, surface, raised, border, text, muted, accent, marker, hover, selection
+    private static readonly Dictionary<string, Color[]> Palettes = new()
+    {
+        ["dark"] = Colors(0x20242b, 0x171a20, 0x2b313a, 0x404955, 0xe8eef5, 0xacb8c7, 0x75d8cf, 0xfbc06f, 0x38414d, 0x203d40),
+        ["light"] = Colors(0xf3f3f3, 0xffffff, 0xfafafa, 0xd1d1d1, 0x1a1a1a, 0x5d5d5d, 0x006c69, 0x9c5700, 0xe5e5e5, 0xdcf4f0),
+        ["graphite"] = Colors(0x212121, 0x181818, 0x303030, 0x464646, 0xf5f5f5, 0xb6b6b6, 0xb5d1ff, 0xffd193, 0x3d3d3d, 0x29394e),
+        ["paper"] = Colors(0xf5f3ee, 0xfffefa, 0xeeece5, 0xd9d5c9, 0x282720, 0x626057, 0x895027, 0x944305, 0xe7e3d9, 0xf5e5d7),
+        ["midnight"] = Colors(0x182334, 0x101927, 0x213149, 0x364962, 0xe5efff, 0xafc1d8, 0x65b7ff, 0xf9c580, 0x30445d, 0x193d60),
+        ["ice"] = Colors(0xedf3fa, 0xffffff, 0xf6f9ff, 0xc8d5e6, 0x162b44, 0x506680, 0x075eb4, 0x984707, 0xdee9f8, 0xd4e7fc),
+    };
+
+    private static Color[] Colors(params int[] rgb) =>
+        Array.ConvertAll(rgb, value => Color.FromArgb(value | unchecked((int)0xff000000)));
+
+    public static Color[] Swatch(string mode) => Palettes[mode];
+    private static readonly Color[] Dark = Palettes["dark"];
+    private static readonly Color[] Light = Palettes["light"];
     private static readonly ConditionalWeakTable<Control, ColorRoles> Roles = new();
     public static string Mode { get; private set; } = "dark";
     public static bool IsLight { get; private set; }
     public static event Action? Changed;
-    private static Color[] Palette => IsLight ? Light : Dark;
+    private static Color[] Palette => Mode == "system" ? (IsLight ? Light : Dark) : Palettes[Mode];
     public static Color Background => Palette[0];
     public static Color Surface => Palette[1];
     public static Color Raised => Palette[2];
@@ -29,22 +36,27 @@ internal static class EditorTheme
     public static Color Muted => Palette[5];
     public static Color Accent => Palette[6];
     public static Color Marker => Palette[7];
-    public static Color Hover => IsLight ? Color.FromArgb(229, 229, 229) : Color.FromArgb(56, 65, 77);
-    public static Color Playing => IsLight ? Color.FromArgb(220, 244, 240) : Color.FromArgb(32, 61, 64);
+    public static Color Hover => Palette[8];
+    public static Color Playing => Palette[9];
     public static Color Folder => IsLight ? Color.FromArgb(152, 107, 0) : Color.FromArgb(255, 209, 93);
     public static Color OnAccent => IsLight ? Color.White : Dark[1];
     public static Color VideoText => Dark[4];
     public static Color VideoMuted => Dark[5];
-    public static Color[] ClipColors => IsLight ? LightClips : DarkClips;
+    public static Color[] ClipColors { get; private set; } = Clips(false, Dark[6]);
+    private static Color[] Clips(bool light, Color accent) => light
+        ? [accent, Color.FromArgb(89, 63, 155), Color.FromArgb(145, 43, 115), Color.FromArgb(131, 81, 0)]
+        : [accent, Color.FromArgb(148, 188, 246), Color.FromArgb(221, 169, 240), Color.FromArgb(241, 190, 128)];
 
     public static void SetMode(string? mode)
     {
-        var normalized = mode is "light" or "system" ? mode : "dark";
-        var light = normalized == "light" || normalized == "system" && SystemIsLight();
+        var normalized = mode != null && (mode == "system" || Palettes.ContainsKey(mode)) ? mode : "dark";
+        var light = normalized is "light" or "paper" or "ice" || normalized == "system" && SystemIsLight();
         var changed = Mode != normalized || IsLight != light;
         Mode = normalized;
         IsLight = light;
-        if (changed) Changed?.Invoke();
+        if (!changed) return;
+        ClipColors = Clips(light, Accent);
+        Changed?.Invoke();
     }
 
     private static bool SystemIsLight()
@@ -80,8 +92,9 @@ internal static class EditorTheme
 
     private static int Role(Color color)
     {
-        for (var index = 0; index < Dark.Length; index++)
-            if (color.ToArgb() == Dark[index].ToArgb() || color.ToArgb() == Light[index].ToArgb()) return index;
+        foreach (var palette in Palettes.Values)
+            for (var index = 0; index < palette.Length; index++)
+                if (color.ToArgb() == palette[index].ToArgb()) return index;
         return -1;
     }
     private sealed record ColorRoles(int Back, int Fore);

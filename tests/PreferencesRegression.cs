@@ -41,7 +41,7 @@ internal static class PreferencesRegression
         var menu = Field<ContextMenuStrip>(timeline, "clipMenu");
         Assert(menu.Items[0].Text == "Rename" && menu.Items[1].Text == "Delete", "Existing clip context menu translates immediately");
 
-        foreach (var theme in new[] { "light", "dark", "system", "light" })
+        foreach (var theme in new[] { "light", "dark", "graphite", "paper", "midnight", "ice", "system", "light" })
         {
             radios[theme].Checked = true;
             Assert(EditorTheme.Mode == theme && store.Data.Theme == theme, $"Theme preference applies and saves: {theme}");

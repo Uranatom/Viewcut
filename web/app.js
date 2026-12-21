@@ -104,7 +104,15 @@ function persist() {
   while (editors.size > 64) editors.delete(editors.keys().next().value);
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem('viewcut.preferences', JSON.stringify(preferences)); localStorage.setItem('viewcut.drafts', JSON.stringify(drafts)); } catch { status(t('saveUnavailable')); } }, 80);
 }
-function applyTheme() { document.documentElement.dataset.theme = theme === 'system' ? matchMedia('(prefers-color-scheme:light)').matches ? 'light' : 'dark' : theme; }
+function applyTheme() {
+  const options = $$('#theme input');
+  if (!options.some(input => input.value === theme)) theme = 'dark';
+  for (const option of options) option.checked = option.value === theme;
+  const system = matchMedia('(prefers-color-scheme:light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = theme === 'system' ? system : theme;
+  $('#theme input[value=system] + .swatch').dataset.theme = system;
+  $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+}
 matchMedia('(prefers-color-scheme:light)').addEventListener('change', applyTheme);
 function localize() {
   setLanguage(language); document.documentElement.lang = language; preferences.language = language; preferences.theme = theme; applyTheme();
@@ -115,7 +123,7 @@ function localize() {
   });
   $('#search').placeholder = t('search'); $('#search').setAttribute('aria-label', t('search'));
   $('#stage').dataset.dropLabel = t('dropVideo');
-  $('#language').value = language; $('#theme').value = theme;
+  $('#language').value = language;
   $('#activeName').textContent = active?.file.name || t('notLoaded'); $('#mediaName').textContent = active?.file.name || t('openFile');
   $('#destinationLabel').textContent = destination?.name || (!hasDirectoryAccess ? t('browserDownloads') : ''); renderAll(); status(t('ready')); persist();
 }

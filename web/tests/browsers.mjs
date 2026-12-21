@@ -98,7 +98,14 @@ try {
         const filename = path.join(output,`${name}-large.mp4`); await writeFile(filename,Buffer.from(exported,'base64')); execFileSync(ffmpeg,['-v','error','-xerror','-i',filename,'-f','null','-'],{windowsHide:true});
         console.log(`PASS ${name}: large source ${path.basename(source)}`);
       }
-      await page.locator('[data-action=preferences]').click(); await page.locator('#language').selectOption('en-US'); await page.locator('#theme').selectOption('light'); await page.locator('#preferences [data-action=close]').click();
+      await page.locator('[data-action=preferences]').click(); await page.locator('#language').selectOption('en-US'); for (const choice of ['graphite','paper','midnight','ice']) {
+        await page.locator('#theme input[value='+choice+']').check();
+        assert.equal(await page.locator('html').getAttribute('data-theme'),choice);
+        assert.equal(await page.locator('#theme :checked').count(),1);
+        await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
+        await page.screenshot({path:path.join(output,name+'-'+choice+'.png')});
+      }
+      await page.locator('#theme input[value=light]').check(); await page.locator('#preferences [data-action=close]').click();
       for (const scale of [1,1.25,1.5,1.75,2]) {
         const scaledContext = await browser.newContext({viewport:{width:Math.round(1440/scale),height:Math.round(900/scale)},deviceScaleFactor:scale});
         const scaled = await scaledContext.newPage();
@@ -113,7 +120,7 @@ try {
         await scaled.screenshot({path:path.join(output,`${name}-light-${scale*100}.png`)});
         await scaledContext.close();
       }
-      await page.locator('[data-action=preferences]').click(); await page.locator('#theme').selectOption('dark'); await page.locator('#preferences [data-action=close]').click();
+      await page.locator('[data-action=preferences]').click(); await page.locator('#theme input[value=dark]').check(); await page.locator('#preferences [data-action=close]').click();
       await page.screenshot({path:path.join(output,`${name}-dark.png`)});
       await page.reload(); await page.waitForFunction(() => document.documentElement.lang === 'en-US'); assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
       assert.deepEqual(errors,[]); results.push({name,version:browser.version(),status:'passed',exports:exports.map(f=>f.name)}); console.log(`PASS ${name} ${browser.version()}`);

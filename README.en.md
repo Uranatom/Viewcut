@@ -54,6 +54,8 @@ Videos stay on your device. The Mac app is currently an unnotarized test build a
    export filename. Duplicate names are reported.
 7. Resize the sidebar and timeline using their dividers. The current video is highlighted.
 
+Choose Dark, Light, Graphite, Paper, Midnight, Glacier or System in Preferences. Changes apply immediately and are saved locally.
+
 Flip horizontally or rotate clockwise by 90° from the playback bar. Hover over the speed
 button for 0.5×, 1×, 1.5×, 2× and 3×, or right-click for any speed from 0.1× to 10×.
 Adjustments are saved per source and apply to preview and future exports. Marks stay
@@ -79,11 +81,11 @@ filename text fields remains a text-editing command.
 ## Preferences
 
 Open **Preferences** beside **Choose save folder** and **Open save folder**.
-Switch between **简体中文 / English** and **Dark / Light / Use system setting**.
+Switch between **简体中文 / English** and six color palettes plus **Use system setting**.
 Changes apply immediately and persist across launches, without reloading the video or
 changing saved clips or export jobs. User filenames and clip names are never translated.
 
-The light appearance uses Windows 11-style light surfaces, dark text and blue accents.
+The light appearance uses Windows 11-style light surfaces, dark text and teal accents.
 The video area remains black. System appearance follows Windows application theme changes.
 Both languages and appearances are checked at 100%, 125%, 150%, 175% and 200% display scaling.
 

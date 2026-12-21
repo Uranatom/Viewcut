@@ -33,7 +33,7 @@ try {
      worker.onerror=reject;worker.postMessage({file,clips:[{id:'1',number:1,start:.5,end:1.8,name:'日落'},{id:'2',number:2,start:2.5,end:4.1,name:''}],directory:null});
    }));
    await writeFile(path.join(output,'WebKit-worker.zip'),Buffer.from(archive,'base64'));
-   await page.locator('[data-action=preferences]').click();await page.locator('#language').selectOption('en-US');await page.locator('#theme').selectOption('light');await page.locator('#preferences [data-action=close]').click();
+   await page.locator('[data-action=preferences]').click();await page.locator('#language').selectOption('en-US');await page.locator('#theme input[value=light]').check();await page.locator('#preferences [data-action=close]').click();
    await page.screenshot({path:path.join(output,'WebKit-Windows-import.png')});assert.deepEqual(errors,[]);
    console.log('PASS Windows WebKit: folder import, real Worker remux + ZIP, preferences; native video playback unavailable');
  } else {
@@ -51,7 +51,7 @@ try {
  const promise=page.waitForEvent('download'); await page.locator('[data-action=downloadZip]').click(); const download=await promise; await download.saveAs(path.join(output,'clips.zip'));
  await page.locator('[data-action=up]').click(); await page.locator('.file-row').filter({hasText:'second.mp4'}).waitFor();
  await page.locator('.file-row').filter({hasText:'second.mp4'}).click({button:'right'}); assert.ok(await page.getByRole('menuitem',{name:'删除'}).isDisabled()); await page.keyboard.press('Escape');
- await page.locator('[data-action=preferences]').click(); await page.locator('#language').selectOption('en-US'); await page.locator('#theme').selectOption('light'); await page.locator('#preferences [data-action=close]').click();
+ await page.locator('[data-action=preferences]').click(); await page.locator('#language').selectOption('en-US'); await page.locator('#theme input[value=light]').check(); await page.locator('#preferences [data-action=close]').click();
  await page.screenshot({path:path.join(output,'WebKit-mac-light.png')}); assert.deepEqual(errors,[]);
  console.log(`PASS ${chrome?'Chrome fallback':'macOS WebKit'}: Mac shortcuts, read-only directory import, hover preview, ZIP export, preferences`);
  }
