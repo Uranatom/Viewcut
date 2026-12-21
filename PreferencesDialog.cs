@@ -68,7 +68,6 @@ internal sealed class PreferencesDialog : Form
             item.Click += (_, _) => { setTheme(EditorTheme.Choice(family,EditorTheme.ColorMode)); ApplyPreferences(); };
             menu.Items.Add(item);
         }
-        var close = new FluentButton { Text = L.T("关闭"), DialogResult = DialogResult.OK, Anchor = AnchorStyles.Right, Emphasized = true };
         var reset = new Button { Text = L.T("恢复默认主题"), AutoSize = true, FlatStyle = FlatStyle.Flat,
             Anchor = AnchorStyles.Left, ForeColor = EditorTheme.Accent, Cursor = Cursors.Hand };
         reset.FlatAppearance.BorderSize = 0;
@@ -78,12 +77,11 @@ internal sealed class PreferencesDialog : Form
         check.FlatAppearance.BorderSize = 0;
         var status = new Label { Name = "updateStatus", Text = $"v{ReleaseCheck.Current}", AutoSize = true,
             Anchor = AnchorStyles.Right, ForeColor = EditorTheme.Muted };
-        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, ColumnCount = 4, RowCount = 1 };
+        var footer = new TableLayoutPanel { Dock = DockStyle.Fill, Margin = Padding.Empty, ColumnCount = 3, RowCount = 1 };
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        footer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        footer.Controls.AddRange([reset, status, check, close]);
+        footer.Controls.AddRange([reset, status, check]);
         layout.Controls.Add(footer,0,6);
         layout.SetColumnSpan(footer,2);
         check.Click += async (_, _) =>
@@ -109,7 +107,6 @@ internal sealed class PreferencesDialog : Form
             finally { if (!token.IsCancellationRequested) check.Enabled = true; }
         };
         Controls.Add(layout);
-        AcceptButton = CancelButton = close;
         L.Changed += ApplyPreferences;
         EditorTheme.Changed += ApplyPreferences;
         HandleCreated += (_, _) => EditorTheme.ApplyWindow(this);
@@ -284,6 +281,13 @@ internal sealed class PreferencesDialog : Form
         }
         ResumeLayout(true);
         updating = false;
+    }
+
+    protected override bool ProcessDialogKey(Keys keyData)
+    {
+        if (keyData != Keys.Escape || menu.Visible) return base.ProcessDialogKey(keyData);
+        Close();
+        return true;
     }
 
     protected override void Dispose(bool disposing)

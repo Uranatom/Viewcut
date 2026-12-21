@@ -86,7 +86,10 @@ internal static class PreferencesRegression
         Assert(EditorTheme.Mode == "graphite" && store.Data.Theme == "graphite", "Reset restores Graphite");
         Assert(preferences.Text == "偏好设置" && dialog.Text == "偏好设置"
             && L.Translate("Removed 3 clip markers.") == "已删除 3 个片段标记。", "Language and theme switch back without restarting");
-        Descendants(dialog).OfType<Button>().Single(button => button.Text == "关闭").PerformClick();
+        Assert(!Descendants(dialog).OfType<Button>().Any(button => button.Text == "关闭") && dialog.ControlBox,
+            "Preferences keeps only the title bar close button");
+        typeof(PreferencesDialog).GetMethod("ProcessDialogKey", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(dialog, [Keys.Escape]);
         await Until(() => !dialog.Visible);
     }
 
