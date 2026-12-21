@@ -16,8 +16,6 @@ clips from a video in one batch.
 | --- | --- |
 | Windows 10 22H2 / 11 x64 desktop, recommended for large files | [Setup wizard](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Setup-x64.exe) |
 | Windows x64 web launcher | [Single-file EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Windows.exe) |
-| macOS 15+ web launcher, Apple Silicon | [Mac app ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-AppleSilicon.zip) |
-| macOS 15+ web launcher, Intel | [Mac app ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-Intel.zip) |
 | Self-hosted web app | [Static web bundle](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Static.zip) |
 
 [Release notes](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.1) · [Latest version](https://github.com/Uranatom/Viewcut/releases/latest) · [Source](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Source.zip) · [SHA-256 checksums](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/SHA256SUMS.txt)
@@ -32,13 +30,12 @@ clips from a video in one batch.
 
 ## Web Quick Start
 
-1. Download `Viewcut-Web-Windows.exe`, or unzip the appropriate Mac ZIP to get `Viewcut Web.app`.
+1. Download `Viewcut-Web-Windows.exe` and make sure Chrome or Edge is installed.
 2. **Double-click the app icon. Your browser opens automatically.** No command line, Node installation, .NET installation or manual server startup is required.
-3. Drop a video onto the player, or use the sidebar to open a folder/video. Chrome, Edge and macOS Safari are supported targets.
-4. Mark clips with I / O, then export. **Chrome / Edge** write to an authorized directory. **Safari** prepares a ZIP; click Download and extract it to get the clips.
-5. On Mac use **Command+click** for multiple selection, **Command+Z** to undo and **Command+Shift+Z** to redo. Change language and theme in Preferences.
+3. Drag a video onto the player or open a folder or video from the sidebar.
+4. Mark clips with I / O and click Export. Chrome and Edge can save to an authorized directory. Videos stay on your device.
 
-Videos stay on your device. The Mac app is currently an unnotarized test build and may require first-launch approval in macOS settings. See [launcher notes](launcher/README.md) for compatibility and validation. Windows 10 machine acceptance remains pending.
+**macOS maintenance is paused.** This release has no Mac launcher. Previous test builds remain available in [v0.7.0](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.0).
 
 **Self-hosting** — Extract all static bundle files into one directory on an HTTPS server. Serve WASM files with the `application/wasm` MIME type and open the site URL. For local use, download the launcher for your platform.
 

@@ -14,8 +14,6 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 | --- | --- |
 | Windows 10 22H2 / 11 x64 桌面版，适合大文件和批量粗剪 | [安装向导](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Setup-x64.exe) |
 | Windows x64 网页版，双击启动 | [单文件 EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Windows.exe) |
-| macOS 15+ 网页版，Apple Silicon | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-AppleSilicon.zip) |
-| macOS 15+ 网页版，Intel | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-Intel.zip) |
 | 自行部署网页 | [静态网页包](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Static.zip) |
 
 [更新说明](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.1) · [最新版](https://github.com/Uranatom/Viewcut/releases/latest) · [源码](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Source.zip) · [SHA-256 校验值](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/SHA256SUMS.txt)
@@ -29,13 +27,12 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 
 ## 网页版 Quick Start
 
-1. Windows 下载 `Viewcut-Web-Windows.exe`；Mac 下载对应架构的 ZIP 并解压，得到 `Viewcut Web.app`。
+1. 下载 `Viewcut-Web-Windows.exe`，确认已安装 Chrome 或 Edge。
 2. **双击图标，浏览器界面自动打开**。不用启动 CMD，不用安装 Node 或 .NET，也不用手动输入网址。
-3. 将视频拖到播放器区域，或在右侧打开文件夹／视频。支持 Chrome、Edge 和 Mac Safari。
-4. 按 I / O 选择一个或多个片段，再点击导出。**Chrome / Edge** 可直接保存到授权目录；**Safari** 会准备一个 ZIP，点击下载后解压得到全部片段。
-5. Mac 用 **Command+点选**多选，**Command+Z** 撤销，**Command+Shift+Z** 重做。主题和语言在偏好设置中切换。
+3. 将视频拖到播放器区域，或在右侧打开文件夹或视频。
+4. 按 I / O 标记片段，再点击导出。Chrome 和 Edge 支持直接保存到已授权的目录。视频始终在本机处理。
 
-视频始终在本机处理，不上传。Mac 启动包目前为未公证测试版，首次打开可能需要按系统安全提示允许；Mac 端的浏览器与验收范围见[启动器说明](launcher/README.md)。Windows 10 实机验收状态见[兼容性说明](docs/windows-compatibility.md)。
+**macOS 已暂停维护**。本版不提供 Mac 启动器，历史测试包见 [v0.7.0](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.0)。
 
 **自行部署**：解压静态网页包，把全部文件放在同一个 HTTPS 站点目录中，确保服务器以 `application/wasm` 提供 WASM 文件。用浏览器访问站点地址。日常本机使用请直接下载对应平台的启动器。
 

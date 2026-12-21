@@ -2,13 +2,13 @@
 param([string]$Version = '0.7.1')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$release = Join-Path $repo 'artifacts\Release'
+$release = Join-Path $repo "artifacts\Release-$Version"
 New-Item -ItemType Directory -Path $release -Force | Out-Null
+git -C $repo archive --format=zip --prefix="Viewcut-$Version/" -o (Join-Path $release "Viewcut-Source.zip") HEAD
+if ($LASTEXITCODE) { throw "Cannot archive release source" }
 $sources = @{
     'Viewcut-Setup-x64.exe' = "artifacts\Setup\Viewcut-$Version-Setup-x64.exe"
     'Viewcut-Web-Windows.exe' = 'artifacts\WebLauncher\win-x64\Viewcut.Web.exe'
-    'Viewcut-Web-macOS-AppleSilicon.zip' = "artifacts\WebLauncher\Viewcut-Web-$Version-osx-arm64.zip"
-    'Viewcut-Web-macOS-Intel.zip' = "artifacts\WebLauncher\Viewcut-Web-$Version-osx-x64.zip"
 }
 foreach ($item in $sources.GetEnumerator()) {
     $source = Join-Path $repo $item.Value

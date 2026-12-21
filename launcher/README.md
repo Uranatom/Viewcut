@@ -1,5 +1,7 @@
 # Viewcut Web 0.7.1
 
+本版提供 Windows 启动器 Viewcut-Web-Windows.exe 和静态网页包。macOS 已暂停维护，下文的 Mac 和 Safari 说明仅供 v0.7.0 用户参考。
+
 首次使用和恢复默认主题时采用石墨黑。升级会保留已保存的主题。偏好设置中先选择跟随系统、浅色或深色，再从 Aa 菜单选择主题。五组配色分别是 Viewcut、石墨黑／暖纸白、午夜蓝／冰川蓝、GitHub、鸢尾紫／丁香紫。切换模式时保留主题组，色值随之更新。大图标视图按需提取视频缩略图，无法解码时显示文件图标。
 
 控制栏支持水平镜像和顺时针旋转 90°。悬停倍速按钮可选 0.5、1.0、1.5、2.0、3.0 倍，右键输入 0.1–10 倍。设置按素材保存，立即作用于预览和该素材之后导出的所有片段。时间轴始终按原片计时。调整画面或倍速后会重新编码，网页端每个转码输出限约 256 MiB。
@@ -8,7 +10,7 @@ Viewcut 采用 GNU GPL v3.0（SPDX：GPL-3.0-only）。完整条款见随包提�
 
 ## 直接打开
 
-- Windows 10 22H2 / Windows 11 x64：双击 `Viewcut.Web.exe`。
+- Windows 10 22H2 / Windows 11 x64：双击 `Viewcut-Web-Windows.exe`。
 - macOS 15 或更新版本：解压对应 Apple Silicon (`osx-arm64`) 或 Intel (`osx-x64`) 的 ZIP，双击 `Viewcut Web.app`。可将整个应用拖入“应用程序”。
 
 启动器内置网页资源和运行所需组件，不需要 Node、Python、.NET 安装或命令行。它只在本机回环地址启动服务，确认就绪后打开浏览器，重复启动会复用已有的同版本服务。Windows 优先使用默认 Chrome / Edge，或已安装的 Edge / Chrome；Mac 使用默认浏览器，支持 Safari、Chrome、Edge。
