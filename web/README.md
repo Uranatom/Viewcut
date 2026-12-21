@@ -1,4 +1,6 @@
-# Viewcut Web 0.7.1
+# Viewcut Web 0.7.2
+
+网页版不检查更新。升级时先关闭所有 Viewcut 网页，再用新版启动器替换旧文件。
 
 本版提供 Windows 启动器 Viewcut-Web-Windows.exe 和静态网页包。macOS 已暂停维护，下文的 Mac 和 Safari 说明仅供 v0.7.0 用户参考。
 

@@ -1,4 +1,9 @@
 {
+  "发现新版 Viewcut {0}": "Viewcut {0} is available",
+  "当前版本为 {0}。可在 GitHub 查看更新说明并自行下载。": "You’re using {0}. View release notes and download the update on GitHub.",
+  "稍后再说": "Not now",
+  "查看新版": "View release",
+  "无法打开浏览器。请访问 {0}": "Could not open the browser. Visit {0}",
   "颜色模式": "Color mode",
   "选择浅色、深色或跟随系统。": "Choose light, dark or match your system.",
   "主题": "Theme",

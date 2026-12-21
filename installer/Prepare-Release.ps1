@@ -1,7 +1,10 @@
 [CmdletBinding()]
-param([string]$Version = '0.7.1')
+param([string]$Version)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+if (!$Version) {
+    $Version = ([xml](Get-Content -Raw (Join-Path $repo 'Viewcut.csproj'))).Project.PropertyGroup.Version
+}
 $release = Join-Path $repo "artifacts\Release-$Version"
 New-Item -ItemType Directory -Path $release -Force | Out-Null
 git -C $repo archive --format=zip --prefix="Viewcut-$Version/" -o (Join-Path $release "Viewcut-Source.zip") HEAD

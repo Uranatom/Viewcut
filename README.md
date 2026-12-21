@@ -1,24 +1,26 @@
-# Viewcut 0.7.1
+# Viewcut 0.7.2
 
 简体中文 · [English](README.en.md)
 
-**v0.7.1** 默认使用石墨黑。升级会保留已有主题，可在「偏好设置」中点击「恢复默认主题」切换到石墨黑。悬停倍速按钮，单击任意一档即可立即调整预览和导出速度。
+**v0.7.2 新增 Windows 桌面版更新提醒。** 启动后后台检查，只在有新版安装包时提醒。旧版用户需先手动安装一次 v0.7.2。
 
 许可证：[GNU GPL v3.0](LICENSE)（SPDX：`GPL-3.0-only`）。第三方组件保留各自许可证，见[依赖声明](media/THIRD-PARTY-NOTICES.txt)。
 
 Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具。Windows 10 实机验收尚待完成，见 [兼容性说明](docs/windows-compatibility.md)。浏览相机、无人机或本地视频，标记要保留的片段，选完一条素材后一次导出到指定目录。
 
-## 下载 Viewcut v0.7.1
+## 下载 Viewcut v0.7.2
 
 | 使用场景 | 下载 |
 | --- | --- |
-| Windows 10 22H2 / 11 x64 桌面版，适合大文件和批量粗剪 | [安装向导](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Setup-x64.exe) |
-| Windows x64 网页版，双击启动 | [单文件 EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Windows.exe) |
-| 自行部署网页 | [静态网页包](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Static.zip) |
+| Windows 10 22H2 / 11 x64 桌面版，适合大文件和批量粗剪 | [安装向导](https://github.com/Uranatom/Viewcut/releases/download/v0.7.2/Viewcut-Setup-x64.exe) |
+| Windows x64 网页版，双击启动 | [单文件 EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.2/Viewcut-Web-Windows.exe) |
+| 自行部署网页 | [静态网页包](https://github.com/Uranatom/Viewcut/releases/download/v0.7.2/Viewcut-Web-Static.zip) |
 
-[更新说明](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.1) · [最新版](https://github.com/Uranatom/Viewcut/releases/latest) · [源码](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Source.zip) · [SHA-256 校验值](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/SHA256SUMS.txt)
+[更新说明](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.2) · [最新版](https://github.com/Uranatom/Viewcut/releases/latest) · [源码](https://github.com/Uranatom/Viewcut/releases/download/v0.7.2/Viewcut-Source.zip) · [SHA-256 校验值](https://github.com/Uranatom/Viewcut/releases/download/v0.7.2/SHA256SUMS.txt)
 
 ## 桌面版 Quick Start
+
+从桌面版 v0.7.2 起，主窗口显示后会在后台检查 GitHub 最新正式版。点击「查看新版」可打开发布页，点击「稍后再说」可继续剪辑。软件不会自动下载或安装更新。手动升级时，退出 Viewcut 后运行安装包并沿用原目录即可保留偏好和剪辑记录。
 
 1. 下载并运行 `Viewcut-Setup-x64.exe`，选择安装目录和是否创建桌面快捷方式，然后打开 Viewcut。
 2. **将视频直接拖到播放器区域**；也可在右侧文件页中双击视频。
@@ -26,6 +28,8 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 4. 选择保存目录，点击时间轴右侧的**导出图标**，一次导出当前视频的全部片段。按钮名称和快捷键可通过鼠标悬停查看。
 
 ## 网页版 Quick Start
+
+网页版不检查更新。升级时先关闭所有 Viewcut 网页，再用新版启动器替换旧文件。
 
 1. 下载 `Viewcut-Web-Windows.exe`，确认已安装 Chrome 或 Edge。
 2. **双击图标，浏览器界面自动打开**。不用启动 CMD，不用安装 Node 或 .NET，也不用手动输入网址。
@@ -36,7 +40,7 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 
 **自行部署**：解压静态网页包，把全部文件放在同一个 HTTPS 站点目录中，确保服务器以 `application/wasm` 提供 WASM 文件。用浏览器访问站点地址。日常本机使用请直接下载对应平台的启动器。
 
-## v0.7.1 快速上手
+## v0.7.2 快速上手
 
 - 右侧切换到「大图标」查看视频缩略图，双击加载素材。无法提取画面时显示视频图标。
 - 在控制栏点击水平镜像或顺时针旋转 90°。悬停倍速按钮选择常用档位，右键输入 0.1–10 倍。设置应用于当前素材的所有待导出片段，标记始终按原片时间计算。

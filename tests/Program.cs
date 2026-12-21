@@ -9,6 +9,20 @@ AppDomain.CurrentDomain.UnhandledException += (_, error) =>
     Environment.Exit(1);
 };
 
+if (args is ["--updates-live"])
+{
+    var latest = ReleaseCheck.LatestAsync(new Version(0, 0, 0), CancellationToken.None).GetAwaiter().GetResult();
+    if (latest is null) throw new Exception("No stable desktop release returned");
+    Console.WriteLine($"GitHub: {latest}, local: {ReleaseCheck.Current}");
+    return;
+}
+
+if (args.Length == 2 && args[0] == "--updates")
+{
+    UpdateRegression.Run(args[1]);
+    return;
+}
+
 if (args.Length == 2 && args[0] == "--layout")
 {
     LayoutRegression.Run(Path.GetFullPath(args[1]));
@@ -362,10 +376,14 @@ var thread = new Thread(() =>
             SendKey(Keys.Control | Keys.Z);
             Assert(uiStore.Data.LatestClips(source, stamp).SequenceEqual(marked), "Undoing a new branch keeps earlier clips intact");
 
+            // mpv can deliver the final frame timestamp after the seek completion event.
+            var seekTime = CurrentTime();
+            await Task.Delay(200);
             var beforeHover = CurrentTime();
+            Console.WriteLine($"Seek completed at {seekTime}, settled at {beforeHover}");
             Mouse("Move", 2.45, Scale(12), MouseButtons.None);
             await WaitForUi(() => PreviewMatches(2.45));
-            Assert(CurrentTime() == beforeHover, "Hover decodes its frame without moving the main playhead");
+            Assert(CurrentTime() == beforeHover, $"Hover decodes its frame without moving the main playhead ({beforeHover} -> {CurrentTime()})");
 
             var original = uiStore.Data.Clips[0];
             Mouse("Down", original.Start, Scale(40), MouseButtons.Left);

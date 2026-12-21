@@ -44,7 +44,11 @@ internal static class Program
         {
             using var window = new MainWindow(new SessionStore(), input);
             using var stop = new CancellationTokenSource();
-            window.Shown += (_, _) => _ = ListenAsync(key, window, stop.Token);
+            window.Shown += (_, _) =>
+            {
+                _ = ListenAsync(key, window, stop.Token);
+                _ = UpdateNotice.CheckAfterStartupAsync(window, stop.Token);
+            };
             try { Application.Run(window); }
             finally { stop.Cancel(); }
         }
