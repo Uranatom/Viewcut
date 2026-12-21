@@ -18,7 +18,7 @@ internal static class LayoutRegression
             Application.SetCompatibleTextRenderingDefault(false);
             var store = new SessionStore(Path.Combine(output, "session.json"));
             store.Data.Language = Environment.GetEnvironmentVariable("VIEWCUT_TEST_LANGUAGE") ?? "zh-CN";
-            store.Data.Theme = Environment.GetEnvironmentVariable("VIEWCUT_TEST_THEME") ?? "dark";
+            store.Data.Theme = Environment.GetEnvironmentVariable("VIEWCUT_TEST_THEME") ?? "graphite";
             using var app = new MainWindow(store, mediaFolder)
             {
                 ShowInTaskbar = false,
@@ -115,12 +115,23 @@ internal static class LayoutRegression
         dialog.ClientSize = new Size(size.Width * dpi / 96, size.Height * dpi / 96);
         dialog.PerformLayout();
         foreach (var control in children) control.PerformLayout();
-        var clipped = children.FirstOrDefault(control => control.Visible && control.Parent is TableLayoutPanel or FlowLayoutPanel
+        var clipped = children.FirstOrDefault(control => control.Visible && control.Parent is Panel
             && (control.Right > control.Parent.ClientSize.Width + 1 || control.Bottom > control.Parent.ClientSize.Height + 1));
         Require(clipped is null, $"Preferences fit at {dpi} DPI{(clipped is null ? "" : $": {clipped.Text} {clipped.Bounds}")}");
         using var screenshot = new Bitmap(dialog.Width, dialog.Height);
         dialog.DrawToBitmap(screenshot, new Rectangle(Point.Empty, screenshot.Size));
         screenshot.Save(Path.Combine(output, "preferences.png"));
+        var modes = children.OfType<RadioButton>().Where(b => b.AccessibleName is "dark" or "light" or "system").ToArray();
+        Require(modes.Length == 3 && modes.All(b => b.Parent!.ClientRectangle.Contains(b.Bounds)
+            && b.Width >= TextRenderer.MeasureText(b.Text,b.Font).Width), $"Mode previews and captions fit at {dpi} DPI");
+        var menu = (ContextMenuStrip)typeof(PreferencesDialog).GetField("menu",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(dialog)!;
+        menu.Opacity = 0;
+        children.OfType<Button>().Single(b => b.Name == "preset").PerformClick();
+        using var drop = new Bitmap(menu.Width,menu.Height);
+        menu.DrawToBitmap(drop,menu.ClientRectangle);
+        drop.Save(Path.Combine(output,"themes.png"));
+        Require(drop.GetPixel(3,menu.Height/2).ToArgb() == EditorTheme.Raised.ToArgb(), $"Themed check margin at {dpi} DPI");
+        menu.Close();
         dialog.Close();
     }
 

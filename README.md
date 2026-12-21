@@ -1,22 +1,24 @@
-# Viewcut 0.7.0
+# Viewcut 0.7.1
 
 简体中文 · [English](README.en.md)
+
+**v0.7.1** 默认使用石墨黑。升级会保留已有主题，可在「偏好设置」中点击「恢复默认主题」切换到石墨黑。悬停倍速按钮，单击任意一档即可立即调整预览和导出速度。
 
 许可证：[GNU GPL v3.0](LICENSE)（SPDX：`GPL-3.0-only`）。第三方组件保留各自许可证，见[依赖声明](media/THIRD-PARTY-NOTICES.txt)。
 
 Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具。Windows 10 实机验收尚待完成，见 [兼容性说明](docs/windows-compatibility.md)。浏览相机、无人机或本地视频，标记要保留的片段，选完一条素材后一次导出到指定目录。
 
-## 下载 Viewcut v0.7.0
+## 下载 Viewcut v0.7.1
 
 | 使用场景 | 下载 |
 | --- | --- |
-| Windows 10 22H2 / 11 x64 桌面版，适合大文件和批量粗剪 | [安装向导](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Setup-x64.exe) |
-| Windows x64 网页版，双击启动 | [单文件 EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-Windows.exe) |
-| macOS 15+ 网页版，Apple Silicon | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-macOS-AppleSilicon.zip) |
-| macOS 15+ 网页版，Intel | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-macOS-Intel.zip) |
-| 自行部署网页 | [静态网页包](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-Static.zip) |
+| Windows 10 22H2 / 11 x64 桌面版，适合大文件和批量粗剪 | [安装向导](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Setup-x64.exe) |
+| Windows x64 网页版，双击启动 | [单文件 EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Windows.exe) |
+| macOS 15+ 网页版，Apple Silicon | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-AppleSilicon.zip) |
+| macOS 15+ 网页版，Intel | [Mac 应用 ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-Intel.zip) |
+| 自行部署网页 | [静态网页包](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Static.zip) |
 
-[更新说明](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.0) · [最新版](https://github.com/Uranatom/Viewcut/releases/latest) · [源码](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Source.zip) · [SHA-256 校验值](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/SHA256SUMS.txt)
+[更新说明](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.1) · [最新版](https://github.com/Uranatom/Viewcut/releases/latest) · [源码](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Source.zip) · [SHA-256 校验值](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/SHA256SUMS.txt)
 
 ## 桌面版 Quick Start
 
@@ -37,7 +39,7 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 
 **自行部署**：解压静态网页包，把全部文件放在同一个 HTTPS 站点目录中，确保服务器以 `application/wasm` 提供 WASM 文件。用浏览器访问站点地址。日常本机使用请直接下载对应平台的启动器。
 
-## v0.7.0 快速上手
+## v0.7.1 快速上手
 
 - 右侧切换到「大图标」查看视频缩略图，双击加载素材。无法提取画面时显示视频图标。
 - 在控制栏点击水平镜像或顺时针旋转 90°。悬停倍速按钮选择常用档位，右键输入 0.1–10 倍。设置应用于当前素材的所有待导出片段，标记始终按原片时间计算。

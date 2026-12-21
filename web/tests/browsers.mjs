@@ -111,7 +111,10 @@ try {
         await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
         await page.screenshot({path:path.join(output,name+'-'+choice+'.png')});
       }
+      await page.locator('#theme input[value=system]').check();
+      assert.equal(await page.locator('#theme input[value=system]').isChecked(),true);
       await page.locator('#resetTheme').click();
+      assert.equal(await page.locator('html').getAttribute('data-theme'),'graphite');
       await page.locator('#theme input[value=light]').check(); await page.locator('#preferences [data-action=close]').click();
       for (const scale of [1,1.25,1.5,1.75,2]) {
         const scaledContext = await browser.newContext({viewport:{width:Math.round(1440/scale),height:Math.round(900/scale)},deviceScaleFactor:scale});
@@ -129,7 +132,7 @@ try {
       }
       await page.locator('[data-action=preferences]').click(); await page.locator('#theme input[value=dark]').check(); await page.locator('#preferences [data-action=close]').click();
       await page.screenshot({path:path.join(output,`${name}-dark.png`)});
-      await page.reload(); await page.waitForFunction(() => document.documentElement.lang === 'en-US'); assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+      await page.reload(); await page.waitForFunction(() => document.documentElement.lang === 'en-US'); assert.equal(await page.locator('html').getAttribute('data-theme'),'graphite');
       assert.deepEqual(errors,[]); results.push({name,version:browser.version(),status:'passed',exports:exports.map(f=>f.name)}); console.log(`PASS ${name} ${browser.version()}`);
     } finally { await browser.close(); }
   }

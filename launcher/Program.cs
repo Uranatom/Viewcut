@@ -9,7 +9,7 @@ namespace Viewcut.Web;
 
 internal static class Program
 {
-    internal const string Version = "0.7.0";
+    internal const string Version = "0.7.1";
     internal const string Identity = "Viewcut-Web-Launcher/1";
     private static async Task<int> Main(string[] args)
     {

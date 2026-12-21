@@ -38,7 +38,7 @@ internal sealed class Session
         item.Stamp == stamp && string.Equals(item.Source, source, StringComparison.OrdinalIgnoreCase))?.Edits ?? MediaEdits.Original;
     public int Version { get; set; }
     public string Language { get; set; } = "zh-CN";
-    public string Theme { get; set; } = "dark";
+    public string Theme { get; set; } = EditorTheme.DefaultMode;
     public string? Destination { get; set; }
     public string? BrowserFolder { get; set; }
     public bool BrowserLargeIcons { get; set; } = true;

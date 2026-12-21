@@ -22,6 +22,7 @@ internal static class PreferencesRegression
         app.BeginInvoke(() => preferences.PerformClick());
         await Until(() => Application.OpenForms.OfType<PreferencesDialog>().Any());
         using var dialog = Application.OpenForms.OfType<PreferencesDialog>().Single();
+        Assert(EditorTheme.Mode == "graphite", "Fresh sessions default to Graphite");
         var radios = Descendants(dialog).OfType<RadioButton>().ToDictionary(button => button.AccessibleName!);
         radios["en-US"].Checked = true;
         Assert(L.IsEnglish && preferences.Text == "Preferences" && dialog.Text == "Preferences", "English applies instantly to the app and open preferences dialog");
@@ -81,7 +82,8 @@ internal static class PreferencesRegression
         }
         AssertFits(dialog);
         radios["zh-CN"].Checked = true;
-        radios["dark"].Checked = true;
+        Descendants(dialog).OfType<Button>().Single(b => b.Text == L.T("恢复默认主题")).PerformClick();
+        Assert(EditorTheme.Mode == "graphite" && store.Data.Theme == "graphite", "Reset restores Graphite");
         Assert(preferences.Text == "偏好设置" && dialog.Text == "偏好设置"
             && L.Translate("Removed 3 clip markers.") == "已删除 3 个片段标记。", "Language and theme switch back without restarting");
         Descendants(dialog).OfType<Button>().Single(button => button.Text == "关闭").PerformClick();

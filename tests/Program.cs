@@ -207,19 +207,33 @@ var thread = new Thread(() =>
             turn.PerformClick();
             Assert(uiStore.Data.EditsFor(source,stamp) == new MediaEdits(true,3), "Clockwise after flip uses screen coordinates");
             var speedButton = controls.OfType<FluentButton>().Single(b => b.Icon == "speed");
-            void SetRate(string label)
+            [System.Runtime.InteropServices.DllImport("user32.dll",EntryPoint="SendMessageW")]
+            static extern IntPtr SendRateMessage(IntPtr target,uint msg,IntPtr w,IntPtr l);
+            async Task SetRate(string label,double rate)
             {
                 speedButton.PerformClick();
                 var popup = app.OwnedForms.Single(f => f.Visible && f.Controls.Count == 5);
                 var options = popup.Controls.OfType<Label>().ToArray();
                 Assert(options.Select(b => b.Text).SequenceEqual(["×3.0","×2.0","×1.5","×1.0","×0.5"]), "Five playback presets");
-                typeof(Control).GetMethod("OnClick",BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .Invoke(options.Single(b => b.Text == label), [EventArgs.Empty]);
+                var target = options.Single(b => b.Text == label);
+                Assert(options.All(b => b.Left == popup.ClientSize.Width - b.Right), "Rate rows use symmetric margins");
+                using (var shot = new Bitmap(popup.Width,popup.Height))
+                {
+                    popup.DrawToBitmap(shot,popup.ClientRectangle);
+                    shot.Save(Path.Combine(directory,"speed-menu.png"));
+                }
+                SendRateMessage(target.Handle,0x201,(IntPtr)1,(IntPtr)((target.Height/2 << 16) | (target.Width-3)));
+                var engine = (Player)typeof(MainWindow).GetField("player",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(app)!;
+                var ptr = (IntPtr)typeof(Player).GetField("handle",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(engine)!;
+                await WaitForUi(() => ReadProperty(ptr,"speed",5,out var actual)==0 && actual==rate);
                 Assert(speedButton.RateText == label && popup.IsDisposed, "Preset changes the rate and closes the menu");
             }
-            SetRate("×2.0");
+            await SetRate("×0.5",.5);
+            await SetRate("×3.0",3);
+            await SetRate("×1.5",1.5);
+            await SetRate("×2.0",2);
             Snapshot("transport.png");
-            SetRate("×1.0");
+            await SetRate("×1.0",1);
             flip.PerformClick();
             turn.PerformClick();
             Assert(uiStore.Data.EditsFor(source,stamp) == MediaEdits.Original, "Transform reset");

@@ -52,6 +52,22 @@ internal sealed partial class MainWindow
 
     private sealed class RatePopup : Form
     {
+        protected override void WndProc(ref Message m)
+        {
+            // WM_MOUSEACTIVATE: keep focus on the editor and deliver the very first press.
+            if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; }
+            base.WndProc(ref m);
+        }
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (Controls.Count != 5) return;
+            int p = Padding.Top, h = ClientSize.Height - 2*p;
+            for (int i=0;i<5;i++)
+                Controls[i].Bounds = Rectangle.FromLTRB(p,p+i*h/5,ClientSize.Width-p,p+(i+1)*h/5);
+        }
+
         protected override bool ShowWithoutActivation => true;
         protected override CreateParams CreateParams
         {
@@ -69,16 +85,19 @@ internal sealed partial class MainWindow
         var menu = popup = new RatePopup {
             FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false, StartPosition = FormStartPosition.Manual,
             AutoScaleMode = AutoScaleMode.None, Font = Font, BackColor = EditorTheme.Raised,
-            ClientSize = new Size(width, 5 * row + 2 * pad)
+            Padding = new Padding(pad), ClientSize = new Size(width, 5 * row + 2 * pad)
         };
         var area = Screen.FromControl(speed).WorkingArea;
-        menu.Location = new Point(Math.Clamp(anchor.Left + (anchor.Width-width)/2,area.Left,area.Right-width),
+        // A top-level window can be wider than requested due to the Windows minimum
+        // tracking size. Position it after creation and lay out from ClientSize.
+        menu.Location = anchor.Location;
+        _ = menu.Handle;
+        menu.Location = new Point(Math.Clamp(anchor.Left + (anchor.Width-menu.Width)/2,area.Left,area.Right-menu.Width),
             Math.Max(area.Top,anchor.Top-menu.Height-pad));
-        var y = pad;
         foreach (double rate in new[] { 3, 2, 1.5, 1, .5 })
         {
             var item = new Label {
-                Bounds = new Rectangle(pad,y,width-2*pad,row), TextAlign = ContentAlignment.MiddleCenter,
+                AutoSize = false, TextAlign = ContentAlignment.MiddleCenter,
                 Text = (edits with { Speed = rate }).RateLabel(), Cursor = Cursors.Hand,
                 ForeColor = rate == edits.Speed ? EditorTheme.Accent : EditorTheme.Text,
                 BackColor = rate == edits.Speed ? EditorTheme.Playing : EditorTheme.Raised
@@ -86,9 +105,10 @@ internal sealed partial class MainWindow
             var fill = item.BackColor;
             item.MouseEnter += (_, _) => item.BackColor = EditorTheme.Hover;
             item.MouseLeave += (_, _) => item.BackColor = fill;
-            item.Click += (_, _) => Adjust(edits with { Speed = rate });
+            item.MouseDown += (_, e) => {
+                if (e.Button == MouseButtons.Left) Adjust(edits with { Speed = rate });
+            };
             menu.Controls.Add(item);
-            y += row;
         }
         var watch = new System.Windows.Forms.Timer { Interval = 50 };
         var outside = 0;
@@ -105,7 +125,7 @@ internal sealed partial class MainWindow
             if (fade && !menu.IsDisposed && menu.Opacity < 1) menu.Opacity = Math.Min(1, menu.Opacity + .16);
         };
         menu.Show(this);
-        watch.Start();
+        if (!menu.IsDisposed) watch.Start();
     }
 
     private void CustomRate()

@@ -12,7 +12,7 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const player = $('#player'), previewVideo = $('#previewVideo'), viewport = $('#timelineViewport'), track = $('#track');
 let preferences, drafts;
 try { preferences = JSON.parse(localStorage.getItem('viewcut.preferences')) || {}; drafts = JSON.parse(localStorage.getItem('viewcut.drafts')) || {}; } catch { preferences = {}; drafts = {}; }
-let language = preferences.language || 'zh-CN', theme = preferences.theme || 'dark';
+let language = preferences.language || 'zh-CN', theme = preferences.theme || 'graphite';
 let editor = new Editor(), active = null, sourceKey = '', url = null, destination = null, root = null, folders = [], entries = [], visible = [], selectedFiles = new Set(), fileAnchor = 0, page = 'files', largeIcons = preferences.largeIcons || false;
 let history = [], historyAt = -1, fileClipboard = null, busyFiles = false, exportWorker = null, jobs = [], duration = 0, zoom = 1, saveTimer, previewTarget = null, previewBusy = false, loadTicket = 0, folderTicket = 0, sourceReady = false, previewReady = false;
 let rootId = '', knownRoots, browsing = 0;
@@ -110,7 +110,8 @@ const themeButton = $('#themeButton'), themeOptions = $('#themeOptions');
 function themeState() {
   const system = theme === 'system' || theme.startsWith('system:');
   const code = theme.replace(/^system:/,'');
-  const family = Math.max(0,palettes.findIndex(pair => pair.includes(code)));
+  const match = palettes.findIndex(pair => pair.includes(code));
+  const family = match < 0 ? (theme === 'system' ? 0 : 1) : match;
   const mode = system ? 'system' : palettes[family][1] === code ? 'light' : 'dark';
   return {family,mode,light:system ? scheme.matches : mode === 'light'};
 }
@@ -154,7 +155,7 @@ function applyTheme() {
   $('meta[name=theme-color]').content = styles.getPropertyValue('--bg').trim();
 }
 themeButton.onclick = () => toggleOptions(themeOptions.hidden);
-$('#resetTheme').onclick = () => chooseTheme(0,'dark');
+$('#resetTheme').onclick = () => chooseTheme(1,'dark');
 $('#preferences').onclose = () => toggleOptions(false);
 $('#preferences').addEventListener('pointerdown',event => { if (!event.target.closest('.theme-picker')) toggleOptions(false); });
 $('#preferences').addEventListener('keydown',event => {

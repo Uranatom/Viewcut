@@ -56,7 +56,8 @@ internal sealed class PreferencesDialog : Form
         preset.Click += (_, _) => {
             menu.ShowImageMargin = true;
             menu.ShowCheckMargin = true;
-            menu.Show(preset, new Point(preset.Width - menu.GetPreferredSize(Size.Empty).Width,preset.Height+3));
+            menu.MinimumSize = new Size(preset.Width,0);
+            menu.Show(preset, new Point(preset.Width,preset.Height+3),ToolStripDropDownDirection.BelowLeft);
         };
         for (int i = 0; i < EditorTheme.Pairs.Length; i++)
         {
@@ -69,7 +70,7 @@ internal sealed class PreferencesDialog : Form
         var reset = new Button { Text = L.T("恢复默认主题"), AutoSize = true, FlatStyle = FlatStyle.Flat,
             Anchor = AnchorStyles.Left, ForeColor = EditorTheme.Accent, Cursor = Cursors.Hand };
         reset.FlatAppearance.BorderSize = 0;
-        reset.Click += (_, _) => { setTheme("dark"); ApplyPreferences(); };
+        reset.Click += (_, _) => { setTheme(EditorTheme.DefaultMode); ApplyPreferences(); };
         layout.Controls.Add(reset,0,6);
         layout.Controls.Add(close,1,6);
         Controls.Add(layout);
@@ -90,19 +91,19 @@ internal sealed class PreferencesDialog : Form
                 ForeColor = EditorTheme.Muted, Margin = new Padding(0,4,0,0) });
             control.AccessibleName = L.T(title);
             control.Anchor = AnchorStyles.Right;
-            if (index == 1) control.MinimumSize = new Size(258,70);
-            control.Margin = Padding.Empty;
+            if (index == 1) control.Dock = DockStyle.Fill;
+            control.Margin = index == 1 ? new Padding(0,2,0,2) : Padding.Empty;
             layout.Controls.Add(captions,0,index);
             layout.Controls.Add(control,1,index);
         }
 
-        FlowLayoutPanel Choices(Dictionary<string,RadioButton> group,(string Id,string Label)[] options,Func<string,bool> change)
+        Control Choices(Dictionary<string,RadioButton> group,(string Id,string Label)[] options,Func<string,bool> change)
         {
-            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            Control row = group == modes ? new ModeRow() : new FlowLayoutPanel { AutoSize = true, WrapContents = false };
             foreach (var (id,label) in options)
             {
                 RadioButton option = group == modes ? new ModePreview(id) : new RadioButton();
-                option.AutoSize = true;
+                option.AutoSize = group != modes;
                 option.Cursor = Cursors.Hand;
                 option.Text = L.T(label);
                 option.AccessibleName = id;
@@ -129,9 +130,23 @@ internal sealed class PreferencesDialog : Form
         g.DrawPath(pen,path);
     }
 
+    // Distribute the actual column width, including any rounding at fractional DPI.
+    private sealed class ModeRow : Panel
+    {
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (Controls.Count != 3) return;
+            int gap = Math.Min(Width/12,LogicalToDeviceUnits(8));
+            int w = Math.Min(LogicalToDeviceUnits(76), Math.Max(1,(Width-2*gap)/3));
+            int h = Math.Min(Height,LogicalToDeviceUnits(68));
+            for (int i=0; i<3; i++)
+                Controls[i].Bounds = new Rectangle(Width-3*w-2*gap+i*(w+gap),(Height-h)/2,w,h);
+        }
+    }
+
     private sealed class ModePreview(string code) : RadioButton
     {
-        public override Size GetPreferredSize(Size proposedSize) => LogicalToDeviceUnits(new Size(76,68));
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -139,7 +154,7 @@ internal sealed class PreferencesDialog : Form
             var scale = DeviceDpi / 96f;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             var state = g.Save();
-            g.ScaleTransform(scale,scale);
+            g.ScaleTransform(Width / 76f, Math.Min(scale,Math.Max(1,Height-Font.Height)/46f));
             var hot = ClientRectangle.Contains(PointToClient(MousePosition)) || Focused && ShowFocusCues;
             Box(g,new(1,1,73,44),9,EditorTheme.Raised,Checked ? EditorTheme.Accent : hot ? EditorTheme.Muted : EditorTheme.Border,Checked ? 2 : 1);
             var pair = EditorTheme.Pairs[EditorTheme.Family];
@@ -160,7 +175,7 @@ internal sealed class PreferencesDialog : Form
             Draw(code == "dark" ? pair.Dark : pair.Light);
             if (code == "system") { g.SetClip(new Rectangle(38,0,38,46)); Draw(pair.Dark); }
             g.Restore(state);
-            var top = LogicalToDeviceUnits(46);
+            var top = Math.Max(0,Math.Min(Height-Font.Height,LogicalToDeviceUnits(46)));
             TextRenderer.DrawText(g,Text,Font,new Rectangle(0,top,Width,Height-top),
                 Checked ? EditorTheme.Accent : EditorTheme.Muted,TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }

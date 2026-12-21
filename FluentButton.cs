@@ -5,6 +5,8 @@ namespace Viewcut;
 
 internal sealed class FluentButton : Button
 {
+    [DefaultValue(false)]
+    public bool FlatChrome { get; set; }
     private bool hover;
     private bool pressed;
     private readonly ToolTip tips = new() { InitialDelay = 400, ReshowDelay = 100, AutoPopDelay = 6500, ShowAlways = true, OwnerDraw = true };
@@ -72,19 +74,34 @@ internal sealed class FluentButton : Button
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
         var scale = DeviceDpi / 96f;
         path.AddRoundedRectangle(rect, new SizeF(7 * scale, 7 * scale));
-        var background = !Enabled ? EditorTheme.Raised : Emphasized ? EditorTheme.Accent
+        var surface = Parent?.BackColor ?? EditorTheme.Background;
+        var soft = FlatChrome && Emphasized;
+        var background = FlatChrome
+            ? soft ? EditorTheme.Playing : pressed ? EditorTheme.Border : hover && Enabled ? EditorTheme.Hover
+                : RateText != null ? EditorTheme.Raised : surface
+            : !Enabled ? EditorTheme.Raised : Emphasized ? EditorTheme.Accent
             : pressed ? EditorTheme.Surface : hover ? EditorTheme.Hover : BackColor;
         using var fill = new SolidBrush(background);
-        using var border = new Pen(Focused ? EditorTheme.Text : pressed ? EditorTheme.Surface : EditorTheme.Border, scale);
+        using var border = new Pen(Focused && ShowFocusCues ? EditorTheme.Accent : FlatChrome ? background : EditorTheme.Border, scale);
         e.Graphics.FillPath(fill, path);
         e.Graphics.DrawPath(border, path);
-        var color = !Enabled ? EditorTheme.Muted : Emphasized ? EditorTheme.OnAccent : EditorTheme.Text;
+        var color = !Enabled ? EditorTheme.Muted : soft ? EditorTheme.Accent : Emphasized ? EditorTheme.OnAccent : EditorTheme.Text;
         var iconBounds = new Rectangle(0, 0, Math.Min(Width, (int)Math.Ceiling(36 * scale)), Height);
         if (RateText is not null)
         {
             using var font = new Font(UiFonts.Display, 14 * scale, GraphicsUnit.Pixel);
             TextRenderer.DrawText(e.Graphics, RateText, font, ClientRectangle, color,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+        else if (Name == "export-all")
+        {
+            using var stroke = new Pen(color,1.55f * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            var x = iconBounds.Width/2f;
+            var y = Height/2f;
+            PointF At(float dx,float dy) => new(x+dx*scale,y+dy*scale);
+            e.Graphics.DrawLine(stroke,At(0,-8),At(0,3));
+            e.Graphics.DrawLines(stroke,[At(-4,-4),At(0,-8),At(4,-4)]);
+            e.Graphics.DrawLines(stroke,[At(-8,2),At(-8,8),At(8,8),At(8,2)]);
         }
         else if (Icon is "mirror" or "rotate")
         {

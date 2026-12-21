@@ -151,6 +151,7 @@ internal sealed partial class MainWindow : Form
         }
         ShowSection(0);
 
+        static Panel Divider() => new() { Size = new Size(1,22), BackColor = EditorTheme.Border, Margin = new Padding(5,10,11,0) };
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = Padding.Empty, Padding = new Padding(2, 3, 0, 9) };
         var wordmark = new Label { Text = "Viewcut", AutoSize = true, Font = new Font(UiFonts.Display, 16),
@@ -165,16 +166,16 @@ internal sealed partial class MainWindow : Form
         var logo = new PictureBox { Size = new Size(30,30), Margin = new Padding(0,6,8,0),
             Image = Icon?.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom };
         logo.Disposed += (_, _) => logo.Image?.Dispose();
-        toolbar.Controls.AddRange([logo, wordmark, Button(L.T("选择保存目录"), ChooseDestination), Button(L.T("打开保存目录"), OpenDestination), preferences]);
+        toolbar.Controls.AddRange([logo, wordmark, Button(L.T("选择保存目录"), ChooseDestination), Button(L.T("打开保存目录"), OpenDestination), Divider(), preferences]);
 
         var transport = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false,
-            Margin = Padding.Empty, Padding = new Padding(0, 5, 0, 5) };
+            Margin = Padding.Empty, Padding = new Padding(8, 4, 0, 4) };
         exportAll.Click += (_, _) => ExportCurrent();
         Emphasize(exportAll, true);
         transport.Controls.AddRange([pause, Button(L.T("P  上一条"), () => MoveFile(-1)), Button(L.T("N  下一条"), () => MoveFile(1)),
-            Button(L.T("I  起点"), MarkStart), Button(L.T("O  终点"), MarkEnd)]);
+            Divider(), Button(L.T("I  起点"), MarkStart), Button(L.T("O  终点"), MarkEnd)]);
         ConfigureTransport(transport);
-        var transportBar = new BufferedLayout { Dock = DockStyle.Fill, RowCount = 1, ColumnCount = 2, Margin = Padding.Empty };
+        var transportBar = new BufferedLayout { BackColor = EditorTheme.Surface, Dock = DockStyle.Fill, RowCount = 1, ColumnCount = 2, Margin = Padding.Empty };
         transportBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         transportBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute));
         transportBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -194,20 +195,37 @@ internal sealed partial class MainWindow : Form
             AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = Padding.Empty, Padding = new Padding(8, 5, 8, 5) };
         timelineHeader.Controls.AddRange([
             new Label { Text = L.T("片段时间轴"), AutoSize = true, Margin = new Padding(12, 9, 15, 0), ForeColor = EditorTheme.Text },
-            Button("−", () => timeline.Zoom(1.5)), Button("+", () => timeline.Zoom(0.67)), Button(L.T("全览"), timeline.Fit), undo, redo, exportAll,
+            Button("−", () => timeline.Zoom(1.5)), Button("+", () => timeline.Zoom(0.67)), Button(L.T("全览"), timeline.Fit), Divider(), undo, redo,
             new Label { Text = L.T("悬停预览　·　滚轮缩放　·　Shift + 滚轮平移"), AutoSize = true,
                 ForeColor = EditorTheme.Muted, Margin = new Padding(12, 9, 0, 0) }
         ]);
+        foreach (var strip in new[] { toolbar, transport, timelineHeader })
+            foreach (var button in strip.Controls.OfType<FluentButton>())
+                button.FlatChrome = true;
+        exportAll.Anchor = AnchorStyles.Right;
+        exportAll.Name = "export-all";
+        exportAll.Margin = new Padding(8,3,12,3);
         undo.Click += (_, _) => ApplyHistory(false);
         redo.Click += (_, _) => ApplyHistory(true);
-        var timelinePanel = new BufferedLayout { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 1,
+        var timelinePanel = new BufferedLayout { Dock = DockStyle.Fill, RowCount = 2, ColumnCount = 2,
             BackColor = EditorTheme.Surface, Margin = Padding.Empty };
         timelinePanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        timelinePanel.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         timelinePanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         timelinePanel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         timeline.Margin = Padding.Empty;
         timelinePanel.Controls.Add(timelineHeader, 0, 0);
+        timelinePanel.Controls.Add(exportAll,1,0);
         timelinePanel.Controls.Add(timeline, 0, 1);
+        timelinePanel.SetColumnSpan(timeline,2);
+        foreach (var panel in new Control[] { playback, transportBar, timelinePanel })
+        {
+            panel.Padding = new Padding(1);
+            panel.Paint += (_, e) => {
+                using var border = new Pen(EditorTheme.Border);
+                e.Graphics.DrawRectangle(border,0,0,panel.Width-1,panel.Height-1);
+            };
+        }
 
         var layout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 6, ColumnCount = 1, Padding = new Padding(10) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -243,7 +261,7 @@ internal sealed partial class MainWindow : Form
         }
         double ApplyTimelineHeight(int height, int available)
         {
-            var headerHeight = timelineHeader.GetPreferredSize(new Size(Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal), 0)).Height;
+            var headerHeight = timelineHeader.GetPreferredSize(new Size(Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal - exportAll.PreferredSize.Width - exportAll.Margin.Horizontal - timelinePanel.Padding.Horizontal), 0)).Height + timelinePanel.Padding.Vertical;
             var minimum = headerHeight + timeline.GetPreferredSize(Size.Empty).Height;
             var maximum = Math.Max(minimum, available - LogicalToDeviceUnits(245));
             var value = Math.Clamp(height, minimum, maximum);
@@ -1022,8 +1040,11 @@ internal sealed partial class MainWindow : Form
         foreach (var column in columns) list.Columns.Add(column.Label, column.Width);
         list.SizeChanged += (_, _) =>
         {
-            var reserved = list.Columns.Cast<ColumnHeader>().Take(columns.Length - 1).Sum(column => column.Width);
-            list.Columns[^1].Width = Math.Max((int)(columns[^1].Width * list.DeviceDpi / 96d), list.ClientSize.Width - reserved);
+            var width = list.ClientSize.Width;
+            if (width <= 0) return;
+            var first = Math.Max(list.LogicalToDeviceUnits(columns[0].Width), width * 36 / 100);
+            if (list.Columns[0].Width != first) list.Columns[0].Width = first;
+            list.Columns[1].Width = Math.Max(list.LogicalToDeviceUnits(154), width-first);
         };
         list.DrawColumnHeader += (_, e) =>
         {

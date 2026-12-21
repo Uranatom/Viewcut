@@ -1,6 +1,8 @@
-# Viewcut 0.7.0
+# Viewcut 0.7.1
 
 English · [简体中文](README.md)
+
+**v0.7.1** uses Graphite by default. Upgrades keep your saved theme. Reset the theme in Preferences to switch to Graphite. Hover over the speed button and click a preset once to change the preview and export speed.
 
 License: [GNU GPL v3.0](LICENSE) (`GPL-3.0-only`). Third-party components retain their own licenses; see [dependency notices](media/THIRD-PARTY-NOTICES.txt).
 
@@ -8,17 +10,17 @@ Viewcut is a lightweight video player and rough-cut tool targeting Windows 10 22
 camera, drone or local video footage, mark the parts worth keeping, and export all selected
 clips from a video in one batch.
 
-## Download Viewcut v0.7.0
+## Download Viewcut v0.7.1
 
 | Platform | Download |
 | --- | --- |
-| Windows 10 22H2 / 11 x64 desktop, recommended for large files | [Setup wizard](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Setup-x64.exe) |
-| Windows x64 web launcher | [Single-file EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-Windows.exe) |
-| macOS 15+ web launcher, Apple Silicon | [Mac app ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-macOS-AppleSilicon.zip) |
-| macOS 15+ web launcher, Intel | [Mac app ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-macOS-Intel.zip) |
-| Self-hosted web app | [Static web bundle](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Web-Static.zip) |
+| Windows 10 22H2 / 11 x64 desktop, recommended for large files | [Setup wizard](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Setup-x64.exe) |
+| Windows x64 web launcher | [Single-file EXE](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Windows.exe) |
+| macOS 15+ web launcher, Apple Silicon | [Mac app ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-AppleSilicon.zip) |
+| macOS 15+ web launcher, Intel | [Mac app ZIP](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-macOS-Intel.zip) |
+| Self-hosted web app | [Static web bundle](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Web-Static.zip) |
 
-[Release notes](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.0) · [Latest version](https://github.com/Uranatom/Viewcut/releases/latest) · [Source](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/Viewcut-Source.zip) · [SHA-256 checksums](https://github.com/Uranatom/Viewcut/releases/download/v0.7.0/SHA256SUMS.txt)
+[Release notes](https://github.com/Uranatom/Viewcut/releases/tag/v0.7.1) · [Latest version](https://github.com/Uranatom/Viewcut/releases/latest) · [Source](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/Viewcut-Source.zip) · [SHA-256 checksums](https://github.com/Uranatom/Viewcut/releases/download/v0.7.1/SHA256SUMS.txt)
 
 ## Desktop Quick Start
 
@@ -40,7 +42,7 @@ Videos stay on your device. The Mac app is currently an unnotarized test build a
 
 **Self-hosting** — Extract all static bundle files into one directory on an HTTPS server. Serve WASM files with the `application/wasm` MIME type and open the site URL. For local use, download the launcher for your platform.
 
-## Using v0.7.0
+## Using v0.7.1
 
 - Switch to Large icons to see video thumbnails. Double-click to load a video. A video icon appears when a frame is unavailable.
 - Use the transport controls to mirror or rotate clockwise by 90°. Hover over the speed button for presets or right-click to enter 0.1×–10×. Marks stay in source time. Settings apply to all clips exported from that video.

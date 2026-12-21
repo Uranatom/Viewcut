@@ -75,7 +75,10 @@ try {
               await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));
               await page.screenshot({path:path.join(output,name+'-rates.png')});
             }
-            await page.locator('#rates button[value="2"]').click();
+            const preset = page.locator('#rates button[value="2"]');
+            const size = await preset.boundingBox();
+            await preset.click({position:{x:size.width-4,y:size.height/2}});
+            assert.equal(await page.locator('#player').evaluate(v => v.playbackRate),2);
             assert.equal(await rate.textContent(),'×2.0');
             if (ext === 'mov' || ext === 'm4v') {
               await rate.click({button:'right'});

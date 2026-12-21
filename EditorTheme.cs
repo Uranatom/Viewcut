@@ -6,6 +6,7 @@ namespace Viewcut;
 
 internal static class EditorTheme
 {
+    public const string DefaultMode = "graphite";
     // Background, surface, raised, border, text, muted, accent, marker, hover, selection
     private static readonly Dictionary<string, Color[]> Palettes = new()
     {
@@ -25,7 +26,7 @@ internal static class EditorTheme
         ("midnight","ice","午夜蓝","冰川蓝"), ("github","githubLight","GitHub","GitHub"),
         ("iris","lilac","鸢尾紫","丁香紫")
     ];
-    public static int Family { get; private set; }
+    public static int Family { get; private set; } = 1;
     public static string ColorMode { get; private set; } = "dark";
     public static string Choice(int family, string colorMode) => colorMode switch
     {
@@ -42,7 +43,7 @@ internal static class EditorTheme
     public static Color[] Swatch(string mode) => Palettes[mode];
     private static readonly Color[] Dark = Palettes["dark"];
     private static readonly ConditionalWeakTable<Control, ColorRoles> Roles = new();
-    public static string Mode { get; private set; } = "dark";
+    public static string Mode { get; private set; } = DefaultMode;
     public static bool IsLight { get; private set; }
     public static event Action? Changed;
     private static Color[] Palette => Palettes[IsLight ? Pairs[Family].Light : Pairs[Family].Dark];
@@ -60,13 +61,14 @@ internal static class EditorTheme
     public static Color OnAccent => IsLight ? Color.White : Dark[1];
     public static Color VideoText => Dark[4];
     public static Color VideoMuted => Dark[5];
-    public static Color[] ClipColors { get; private set; } = Clips(false, Dark[6]);
+    public static Color[] ClipColors { get; private set; } = Clips(false, Accent);
     private static Color[] Clips(bool light, Color accent) => light
         ? [accent, Color.FromArgb(89, 63, 155), Color.FromArgb(145, 43, 115), Color.FromArgb(131, 81, 0)]
         : [accent, Color.FromArgb(148, 188, 246), Color.FromArgb(221, 169, 240), Color.FromArgb(241, 190, 128)];
 
     public static void SetMode(string? mode)
     {
+        if (mode == null || (!Palettes.ContainsKey(mode) && !mode.StartsWith("system", StringComparison.Ordinal))) mode = DefaultMode;
         var system = mode == "system" || mode?.StartsWith("system:",StringComparison.Ordinal) == true;
         var code = system && mode!.Length > 7 ? mode[7..] : mode;
         Family = Math.Max(0, Array.FindIndex(Pairs, pair => pair.Dark == code || pair.Light == code));
@@ -126,7 +128,7 @@ internal static class EditorTheme
         var menu = new ContextMenuStrip
         {
             BackColor = Raised, ForeColor = Text,
-            Renderer = new ToolStripProfessionalRenderer(new MenuColors()),
+            Renderer = new MenuRenderer(),
             Font = new Font(UiFonts.Text, 9.5f), ShowImageMargin = false
         };
         void ThemeChanged() => ApplyMenu(menu);
@@ -158,8 +160,36 @@ internal static class EditorTheme
         menu.Invalidate(true);
     }
 
+    private sealed class MenuRenderer() : ToolStripProfessionalRenderer(new MenuColors())
+    {
+        protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+        {
+            using var brush = new SolidBrush(Raised);
+            e.Graphics.FillRectangle(brush,e.AffectedBounds);
+        }
+
+        protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
+        {
+            var r = e.ImageRectangle;
+            var s = Math.Min(r.Width,r.Height) / 16f;
+            var x = r.Left + r.Width/2f;
+            var y = r.Top + r.Height/2f;
+            using var pen = new Pen(Accent,Math.Max(1.6f,1.6f*s));
+            var state = e.Graphics.Save();
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            e.Graphics.DrawLines(pen,new PointF[] {new(x-5*s,y),new(x-1*s,y+4*s),new(x+6*s,y-4*s)});
+            e.Graphics.Restore(state);
+        }
+    }
+
     private sealed class MenuColors : ProfessionalColorTable
     {
+        public override Color ImageMarginGradientBegin => Raised;
+        public override Color ImageMarginGradientMiddle => Raised;
+        public override Color ImageMarginGradientEnd => Raised;
+        public override Color CheckBackground => Raised;
+        public override Color CheckSelectedBackground => Hover;
+        public override Color CheckPressedBackground => Playing;
         public override Color ToolStripDropDownBackground => Raised;
         public override Color MenuItemSelected => Border;
         public override Color MenuItemBorder => Border;
