@@ -51,6 +51,12 @@ function cut({clip, muxer, extension, mime, edits}) {
   ], muxer, mime, true);
 }
 
+function thumbnail() {
+  return render(['-i','/input/source','-map','0:V:0','-frames:v','1','-an',
+    '-vf','scale=256:144:force_original_aspect_ratio=decrease','-c:v','mjpeg','-q:v','3'],
+    'image2pipe','image/jpeg');
+}
+
 function preview() {
   return render([
     '-i', '/input/source', '-map', '0:V:0', '-map', '0:a:0?', '-map_chapters', '-1',
@@ -87,7 +93,7 @@ function render(args, muxer, mime, checkKeyframe = false) {
 self.onmessage = async ({data}) => {
   try {
     if (data.file) { await initialize(data.file); self.postMessage({}); return; }
-    self.postMessage({blob:data.clip ? cut(data) : preview()});
+    self.postMessage({blob:data.thumbnail ? thumbnail() : data.clip ? cut(data) : preview()});
   } catch (error) {
     console.error(error);
     self.postMessage({error:['compatUnavailable','compatTooLarge','noKeyframe'].includes(error.message) ? error.message : 'compatFailed'});

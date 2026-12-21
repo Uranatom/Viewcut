@@ -54,7 +54,7 @@ Videos stay on your device. The Mac app is currently an unnotarized test build a
    export filename. Duplicate names are reported.
 7. Resize the sidebar and timeline using their dividers. The current video is highlighted.
 
-Choose Dark, Light, Graphite, Paper, Midnight, Glacier or System in Preferences. Changes apply immediately and are saved locally.
+Choose System, Light or Dark in Preferences. The Aa menu pairs Viewcut, Graphite/Paper, Midnight/Glacier, GitHub and Iris/Lilac across modes. Large icons show on-demand video thumbnails when decoding is available.
 
 Flip horizontally or rotate clockwise by 90° from the playback bar. Hover over the speed
 button for 0.5×, 1×, 1.5×, 2× and 3×, or right-click for any speed from 0.1× to 10×.
@@ -81,7 +81,7 @@ filename text fields remains a text-editing command.
 ## Preferences
 
 Open **Preferences** beside **Choose save folder** and **Open save folder**.
-Switch between **简体中文 / English** and six color palettes plus **Use system setting**.
+Switch between **简体中文 / English** and five paired palettes plus **Use system setting**.
 Changes apply immediately and persist across launches, without reloading the video or
 changing saved clips or export jobs. User filenames and clip names are never translated.
 

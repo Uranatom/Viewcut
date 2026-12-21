@@ -104,15 +104,62 @@ function persist() {
   while (editors.size > 64) editors.delete(editors.keys().next().value);
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem('viewcut.preferences', JSON.stringify(preferences)); localStorage.setItem('viewcut.drafts', JSON.stringify(drafts)); } catch { status(t('saveUnavailable')); } }, 80);
 }
-function applyTheme() {
-  const options = $$('#theme input');
-  if (!options.some(input => input.value === theme)) theme = 'dark';
-  for (const option of options) option.checked = option.value === theme;
-  const system = matchMedia('(prefers-color-scheme:light)').matches ? 'light' : 'dark';
-  document.documentElement.dataset.theme = theme === 'system' ? system : theme;
-  $('#theme input[value=system] + .swatch').dataset.theme = system;
-  $('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+const palettes = [['dark','light'],['graphite','paper'],['midnight','ice'],['github','githubLight'],['iris','lilac']];
+const scheme = matchMedia('(prefers-color-scheme:light)');
+const themeButton = $('#themeButton'), themeOptions = $('#themeOptions');
+function themeState() {
+  const system = theme === 'system' || theme.startsWith('system:');
+  const code = theme.replace(/^system:/,'');
+  const family = Math.max(0,palettes.findIndex(pair => pair.includes(code)));
+  const mode = system ? 'system' : palettes[family][1] === code ? 'light' : 'dark';
+  return {family,mode,light:system ? scheme.matches : mode === 'light'};
 }
+function chooseTheme(family,mode) {
+  theme = mode === 'system' ? (family ? 'system:'+palettes[family][0] : 'system') : palettes[family][Number(mode === 'light')];
+  preferences.theme = theme;
+  toggleOptions(false); applyTheme(); persist();
+}
+function toggleOptions(open) {
+  themeButton.setAttribute('aria-expanded',open);
+  themeOptions.hidden = !open;
+}
+function applyTheme() {
+  const {family,mode,light} = themeState();
+  document.documentElement.dataset.theme = palettes[family][Number(light)];
+  for (const option of document.querySelectorAll('#theme input')) {
+    option.checked = option.value === mode;
+    const [darkId,lightId] = palettes[family];
+    const ids = option.value === 'system' ? [lightId,darkId] : [option.value === 'light' ? lightId : darkId];
+    option.nextElementSibling.replaceChildren(...ids.map(id => {
+      const sample = document.createElement('i'); sample.dataset.theme = id; return sample;
+    }));
+  }
+  themeOptions.replaceChildren();
+  palettes.forEach((pair,index) => {
+    const id = pair[Number(light)];
+    const name = index === 0 ? 'Viewcut' : index === 3 ? 'GitHub' : t(id);
+    const badge = document.createElement('span'); badge.className = 'aa'; badge.dataset.theme = id;
+    badge.textContent = 'Aa'; badge.setAttribute('aria-hidden','true');
+    const item = document.createElement('button'); item.type = 'button'; item.dataset.palette = id;
+    item.append(badge,name); item.setAttribute('aria-pressed',index === family);
+    item.onclick = () => { chooseTheme(index,mode); themeButton.focus(); };
+    themeOptions.append(item);
+    if (index === family) themeButton.replaceChildren(badge.cloneNode(true),name);
+  });
+  const styles = getComputedStyle(document.documentElement);
+  for (const chip of document.querySelectorAll('[data-sample]')) {
+    const hex = styles.getPropertyValue('--'+chip.dataset.sample).trim().toUpperCase();
+    chip.style.setProperty('--sample',hex); chip.textContent = hex;
+  }
+  $('meta[name=theme-color]').content = styles.getPropertyValue('--bg').trim();
+}
+themeButton.onclick = () => toggleOptions(themeOptions.hidden);
+$('#resetTheme').onclick = () => chooseTheme(0,'dark');
+$('#preferences').onclose = () => toggleOptions(false);
+$('#preferences').addEventListener('pointerdown',event => { if (!event.target.closest('.theme-picker')) toggleOptions(false); });
+$('#preferences').addEventListener('keydown',event => {
+  if (event.key === 'Escape' && !themeOptions.hidden) { event.preventDefault(); toggleOptions(false); themeButton.focus(); }
+});
 matchMedia('(prefers-color-scheme:light)').addEventListener('change', applyTheme);
 function localize() {
   setLanguage(language); document.documentElement.lang = language; preferences.language = language; preferences.theme = theme; applyTheme();
@@ -184,6 +231,8 @@ function renderJobs() { const list = $('#jobList'); list.replaceChildren(); if (
 function showPage(value) { page = value; for (const key of ['files','clips','jobs']) { $(`#${key}Page`).hidden = key !== value; $(`[data-action=${key}]`).classList.toggle('selected', key === value); } }
 function renderBreadcrumb() { const e = $('#breadcrumb'); e.replaceChildren(); folders.forEach((folder, i) => { if (i) e.append(element('span','muted','›')); const b = element('button','',folder.name); b.title = folder.name; b.onclick = () => run(() => navigate(folders.slice(0,i + 1))); e.append(b); }); }
 function renderFiles() {
+  thumbnailObserver.disconnect();
+  thumbnailQueue.length = 0;
   const query = $('#search').value.toLocaleLowerCase(); visible = entries.filter(e => e.name.toLocaleLowerCase().includes(query));
   const list = $('#fileList'); list.className = 'files ' + (largeIcons ? 'grid' : 'list'); $('.file-heading').hidden = largeIcons; list.replaceChildren();
   if (!visible.length) list.append(element('p','empty-list',t(query ? 'noResults' : root || entries.length ? 'emptyFolder' : 'chooseFolder')));
@@ -498,7 +547,7 @@ const actions = {
 };
 $$('button[data-action]').forEach(button => { if (actions[button.dataset.action]) button.onclick = event => run(() => actions[button.dataset.action](event)); });
 $('#language').onchange = event => { language = event.target.value; localize(); };
-$('#theme').onchange = event => { theme = event.target.value; preferences.theme = theme; applyTheme(); persist(); };
+$('#theme').onchange = event => chooseTheme(themeState().family,event.target.value);
 document.addEventListener('pointerdown', event => { if (!event.target.closest('#contextMenu')) $('#contextMenu').hidden = true; });
 document.addEventListener('keydown', event => {
   if (!$('dialog[open]') && !$('#contextMenu').hidden) {
@@ -540,29 +589,90 @@ document.addEventListener('keydown', event => {
   if (action) { event.preventDefault(); run(action); }
 });
 window.addEventListener('beforeunload', event => { persist(); clearTimeout(saveTimer); try { localStorage.setItem('viewcut.preferences',JSON.stringify(preferences)); localStorage.setItem('viewcut.drafts',JSON.stringify(drafts)); } catch {} if (exportWorker || busyFiles) { event.preventDefault(); event.returnValue = ''; } });
-const thumbnails = new Map(), thumbnailQueue = [], thumbnailQueued = new WeakSet(); let thumbnailBusy = false;
-function putThumbnail(row,url) { const name = row.querySelector('.file-name'); if (!name || name.querySelector('img')) return; const image = element('img','thumbnail'); image.src = url; image.alt = ''; name.querySelector('svg')?.replaceWith(image); }
+const thumbnails = new Map(), thumbnailQueue = [];
+let thumbnailBusy = false;
+function putThumbnail(row,url) {
+  if (!row.isConnected || !largeIcons) return;
+  const image = element('img','thumbnail');
+  image.src = url; image.alt = '';
+  const film = element('div','filmstrip');
+  film.append(image);
+  row.querySelector('.file-name svg')?.replaceWith(film);
+}
 const thumbnailObserver = new IntersectionObserver(items => {
-  for (const item of items) if (item.isIntersecting) {
-    thumbnailObserver.unobserve(item.target); const entry = visible[Number(item.target.dataset.index)]; if (!entry) continue;
-    const key = entry.key || entry.name;
-    if (thumbnails.has(key)) putThumbnail(item.target,thumbnails.get(key));
-    else if (!thumbnailQueued.has(entry)) { thumbnailQueued.add(entry); thumbnailQueue.push({entry,row:item.target,key}); }
+  for (const item of items) {
+    const row = item.target;
+    if (!row.isConnected || !largeIcons) continue;
+    if (!item.isIntersecting) {
+      const queued = thumbnailQueue.findIndex(task => task.row === row);
+      if (queued >= 0) thumbnailQueue.splice(queued,1);
+      continue;
+    }
+    const entry = visible[Number(row.dataset.index)];
+    if (entry && !row.querySelector('img')) thumbnailQueue.push({entry,row});
   }
-  runThumbnails();
+  void runThumbnails();
 },{root:$('#fileList'),rootMargin:'100px'});
-async function runThumbnails() {
-  if (thumbnailBusy || !thumbnailQueue.length) return; thumbnailBusy = true;
-  const {entry,row,key} = thumbnailQueue.shift(); let video,objectUrl,timer;
+
+async function nativeThumbnail(file) {
+  const video = document.createElement('video'), url = URL.createObjectURL(file);
+  video.muted = true; video.preload = 'metadata'; video.playsInline = true;
+  let timer;
   try {
-    const file = await getFile(entry); video = document.createElement('video'); video.muted = true; video.preload = 'metadata'; video.playsInline = true; objectUrl = URL.createObjectURL(file);
-    await new Promise((resolve,reject) => { timer = setTimeout(() => reject(new Error('thumbnailTimeout')),4000); video.onerror = reject; video.onloadedmetadata = () => { video.currentTime = Math.min(1,video.duration/3); }; video.onseeked = resolve; video.src = objectUrl; });
-    const canvas = document.createElement('canvas'); canvas.width = 192; canvas.height = 108; const context = canvas.getContext('2d');
-    const scale = Math.min(canvas.width/video.videoWidth,canvas.height/video.videoHeight),w = video.videoWidth*scale,h = video.videoHeight*scale; context.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.75)); if (!blob) return;
-    const url = URL.createObjectURL(blob); thumbnails.set(key,url); if (row.isConnected && largeIcons) putThumbnail(row,url);
-    while (thumbnails.size > 64) { const oldest = thumbnails.keys().next().value; URL.revokeObjectURL(thumbnails.get(oldest)); thumbnails.delete(oldest); }
-  } catch {} finally { clearTimeout(timer); if (video) { video.removeAttribute('src'); video.load(); } if (objectUrl) URL.revokeObjectURL(objectUrl); thumbnailBusy = false; runThumbnails(); }
+    await new Promise((resolve,reject) => {
+      timer = setTimeout(reject,4000); video.onerror = reject;
+      video.onloadedmetadata = () => {
+        if (!video.videoWidth || !(video.duration > 0)) return reject();
+        video.currentTime = Math.min(.5,video.duration/3);
+      };
+      video.onseeked = resolve; video.src = url;
+    });
+    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 144;
+    const scale = Math.min(canvas.width/video.videoWidth,canvas.height/video.videoHeight);
+    const w = video.videoWidth*scale, h = video.videoHeight*scale;
+    const context = canvas.getContext('2d');
+    context.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+    return await new Promise(resolve => canvas.toBlob(resolve,'image/jpeg',.84));
+  } finally {
+    clearTimeout(timer); video.removeAttribute('src'); video.load(); URL.revokeObjectURL(url);
+  }
+}
+
+async function compatibilityThumbnail(file) {
+  const controller = new AbortController();
+  const session = mediaSession(file,controller.signal);
+  const timer = setTimeout(() => controller.abort(),8000);
+  try {
+    await session.ready;
+    return await session.request({thumbnail:true});
+  } finally { clearTimeout(timer); session.close(); }
+}
+
+async function runThumbnails() {
+  if (thumbnailBusy) return;
+  thumbnailBusy = true;
+  try {
+    while (thumbnailQueue.length) {
+      const {entry,row} = thumbnailQueue.shift();
+      if (!row.isConnected || !largeIcons || row.querySelector('img')) continue;
+      try {
+        const file = await getFile(entry);
+        const key = JSON.stringify([entry.key || file.webkitRelativePath || file.name,file.size,file.lastModified]);
+        if (!thumbnails.has(key)) {
+          let blob = await nativeThumbnail(file).catch(() => null);
+          if (!blob && row.isConnected && largeIcons) blob = await compatibilityThumbnail(file);
+          if (!blob) continue;
+          thumbnails.set(key,URL.createObjectURL(blob));
+          if (thumbnails.size > 96) {
+            const oldest = thumbnails.keys().next().value;
+            URL.revokeObjectURL(thumbnails.get(oldest)); thumbnails.delete(oldest);
+          }
+        }
+        putThumbnail(row,thumbnails.get(key));
+        thumbnailObserver.unobserve(row);
+      } catch { /* Keep the file icon if a codec or drive is unavailable. */ }
+    }
+  } finally { thumbnailBusy = false; }
 }
 setInterval(async () => {
   if (document.hidden || busyFiles || !folders.length || page !== 'files' || rubber) return;

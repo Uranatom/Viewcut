@@ -86,7 +86,9 @@ try {
       page.once('dialog',dialog => dialog.accept()); await page.keyboard.press('Delete'); await page.waitForFunction(() => !document.querySelector('.file-row'));
       await page.locator('[data-action=up]').click(); await page.locator('.file-row').filter({hasText:'Camera sunset.mp4'}).waitFor();
       await page.locator('[data-action=refresh]').click(); await page.locator('.file-row.playing').filter({hasText:'Camera sunset.mp4'}).waitFor();
-      await page.locator('[data-action=grid]').click(); await page.locator('.file-row img.thumbnail').first().waitFor({timeout:15000}); await page.locator('[data-action=list]').click();
+      await page.locator('[data-action=grid]').click(); await page.locator('.file-row img.thumbnail').first().waitFor({timeout:15000});
+      await page.waitForFunction(() => [...document.querySelectorAll('.filmstrip img')].filter(img => img.naturalWidth > 0).length === 3);
+      await page.screenshot({path:path.join(output,name+'-explorer.png')}); await page.locator('[data-action=list]').click();
       if (process.env.VIEWCUT_LARGE_FIXTURE) {
         const source = process.env.VIEWCUT_LARGE_FIXTURE;
         await page.locator('#fileInput').setInputFiles(source);
@@ -98,13 +100,18 @@ try {
         const filename = path.join(output,`${name}-large.mp4`); await writeFile(filename,Buffer.from(exported,'base64')); execFileSync(ffmpeg,['-v','error','-xerror','-i',filename,'-f','null','-'],{windowsHide:true});
         console.log(`PASS ${name}: large source ${path.basename(source)}`);
       }
-      await page.locator('[data-action=preferences]').click(); await page.locator('#language').selectOption('en-US'); for (const choice of ['graphite','paper','midnight','ice']) {
-        await page.locator('#theme input[value='+choice+']').check();
+      await page.locator('[data-action=preferences]').click(); await page.locator('#language').selectOption('en-US'); for (const choice of ['graphite','paper','midnight','ice','github','githubLight','iris','lilac']) {
+        const mode = ['graphite','midnight','github','iris'].includes(choice) ? 'dark' : 'light';
+        await page.locator('#theme input[value='+mode+']').check();
+        await page.locator('#themeButton').click();
+        if (choice === 'github') await page.screenshot({path:path.join(output,name+'-picker.png')});
+        await page.locator('[data-palette='+choice+']').click();
         assert.equal(await page.locator('html').getAttribute('data-theme'),choice);
         assert.equal(await page.locator('#theme :checked').count(),1);
         await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished)));
         await page.screenshot({path:path.join(output,name+'-'+choice+'.png')});
       }
+      await page.locator('#resetTheme').click();
       await page.locator('#theme input[value=light]').check(); await page.locator('#preferences [data-action=close]').click();
       for (const scale of [1,1.25,1.5,1.75,2]) {
         const scaledContext = await browser.newContext({viewport:{width:Math.round(1440/scale),height:Math.round(900/scale)},deviceScaleFactor:scale});

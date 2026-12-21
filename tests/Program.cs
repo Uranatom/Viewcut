@@ -251,6 +251,10 @@ var thread = new Thread(() =>
             searchBox.Clear();
             browser.SetView(true);
             Assert(list.View == View.LargeIcon, "Browser switches to large icons");
+            var cache = (Dictionary<string,Bitmap?>)typeof(FileBrowser).GetField("thumbnails",
+                BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(browser)!;
+            await WaitForUi(() => cache.GetValueOrDefault(source) != null && cache.GetValueOrDefault(second) != null);
+            Assert(cache[source]!.Width > 64, "Large view decodes video thumbnails before opening the player");
             Snapshot("browser-icons.png");
             var title = app.Text;
             await browser.NavigateAsync(output);

@@ -29,6 +29,15 @@ jobs:
       - name: Prepare browser and fixtures
         run: |
           node web/prepare-media.mjs
+          # Intel Homebrew may compile the full FFmpeg dependency tree from source.
+          if ! command -v ffmpeg && [[ "$(uname -m)" == x86_64 ]]; then
+            npm install --prefix "$RUNNER_TEMP/media" --ignore-scripts --no-save --package-lock=false \
+              @ffmpeg-installer/darwin-x64@4.1.0 @ffprobe-installer/darwin-x64@5.1.0
+            for tool in ffmpeg ffprobe; do
+              install -m 755 "$RUNNER_TEMP/media/node_modules/@$tool-installer/darwin-x64/$tool" "$RUNNER_TEMP/$tool"
+            done
+            export PATH="$RUNNER_TEMP:$PATH"
+          fi
           command -v ffmpeg || brew install ffmpeg
           echo "VIEWCUT_TEST_TOOLS=$(dirname "$(command -v ffmpeg)")" >> "$GITHUB_ENV"
           echo "VIEWCUT_PLAYWRIGHT=$GITHUB_WORKSPACE/web/node_modules/playwright/index.mjs" >> "$GITHUB_ENV"

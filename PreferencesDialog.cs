@@ -1,15 +1,20 @@
+using System.Drawing.Drawing2D;
+
 namespace Viewcut;
 
 internal sealed class PreferencesDialog : Form
 {
+    internal static readonly Size LogicalSize = new(660, 484);
     private readonly Dictionary<string, RadioButton> languages = [];
-    private readonly Dictionary<string, RadioButton> themes = [];
-    internal static readonly Size LogicalSize = new(480, 448);
+    private readonly Dictionary<string, RadioButton> modes = [];
+    private readonly Pill preset = new() { Name = "preset", Cursor = Cursors.Hand };
+    private readonly Pill[] colors = [new(), new(), new()];
+    private readonly ContextMenuStrip menu = EditorTheme.ContextMenu();
     private bool updating;
 
     public PreferencesDialog(Func<string, bool> setLanguage, Func<string, bool> setTheme)
     {
-        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = new Font(UiFonts.Text, 9.5f);
         Text = L.T("偏好设置");
@@ -21,104 +26,178 @@ internal sealed class PreferencesDialog : Form
         BackColor = EditorTheme.Background;
         ForeColor = EditorTheme.Text;
         ClientSize = LogicalSize;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true,
-            ColumnCount = 1, RowCount = 6, Padding = new Padding(24) };
-        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        for (var row = 0; row < 5; row++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        var languageRow = Options(languages, [("zh-CN", "简体中文"), ("en-US", "English")], setLanguage);
-        var themeRow = Options(themes, [
-            ("dark", L.T("深色")), ("light", L.T("浅色")),
-            ("graphite", L.T("石墨黑")), ("paper", L.T("暖纸白")),
-            ("midnight", L.T("午夜蓝")), ("ice", L.T("冰川蓝")),
-            ("system", L.T("跟随系统"))], setTheme);
-        layout.Controls.Add(Caption(L.T("语言")), 0, 0);
-        layout.Controls.Add(languageRow, 0, 1);
-        layout.Controls.Add(Caption(L.T("界面主题")), 0, 2);
-        layout.Controls.Add(themeRow, 0, 3);
-        layout.Controls.Add(new Label { Text = L.T("立即应用并自动保存。"), AutoSize = true,
-            ForeColor = EditorTheme.Muted, Margin = new Padding(0, 3, 0, 6) }, 0, 4);
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true,
-            FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
-        var close = new FluentButton { Text = L.T("关闭"), DialogResult = DialogResult.OK, Emphasized = true };
-        footer.Controls.Add(close);
-        layout.Controls.Add(footer, 0, 5);
+        AutoScroll = true;
+
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(22,10,22,10),
+            ColumnCount = 2, RowCount = 7, Margin = Padding.Empty };
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 54));
+        layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
+        foreach (var height in new[] { 54, 88, 66, 66, 66, 66, 58 })
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, height));
+        layout.Paint += (_, e) => {
+            using var rule = new Pen(EditorTheme.Border);
+            var y = layout.Padding.Top;
+            foreach (var height in layout.GetRowHeights().SkipLast(1))
+            {
+                y += height;
+                e.Graphics.DrawLine(rule, layout.Padding.Left,y,layout.Width-layout.Padding.Right,y);
+            }
+        };
+        var languageRow = Choices(languages,[("zh-CN","简体中文"),("en-US","English")],setLanguage);
+        var modeRow = Choices(modes,[("system","系统"),("light","浅色"),("dark","深色")],
+            mode => setTheme(EditorTheme.Choice(EditorTheme.Family,mode)));
+        Row(0,"语言",null,languageRow);
+        Row(1,"颜色模式","选择浅色、深色或跟随系统。",modeRow);
+        Row(2,"主题","切换模式时保留对应的主题配色。",preset);
+        Row(3,"强调色","选中控件和高亮标记的颜色。",colors[0]);
+        Row(4,"背景色","工作区和工具栏的底色。",colors[1]);
+        Row(5,"文字色","主界面文字和图标的颜色。",colors[2]);
+        foreach (var color in colors) { color.TabStop = false; color.AccessibleRole = AccessibleRole.StaticText; }
+        preset.Click += (_, _) => {
+            menu.ShowImageMargin = true;
+            menu.ShowCheckMargin = true;
+            menu.Show(preset, new Point(preset.Width - menu.GetPreferredSize(Size.Empty).Width,preset.Height+3));
+        };
+        for (int i = 0; i < EditorTheme.Pairs.Length; i++)
+        {
+            var family = i;
+            var item = new ToolStripMenuItem { Name = EditorTheme.Pairs[i].Dark };
+            item.Click += (_, _) => { setTheme(EditorTheme.Choice(family,EditorTheme.ColorMode)); ApplyPreferences(); };
+            menu.Items.Add(item);
+        }
+        var close = new FluentButton { Text = L.T("关闭"), DialogResult = DialogResult.OK, Anchor = AnchorStyles.Right, Emphasized = true };
+        var reset = new Button { Text = L.T("恢复默认主题"), AutoSize = true, FlatStyle = FlatStyle.Flat,
+            Anchor = AnchorStyles.Left, ForeColor = EditorTheme.Accent, Cursor = Cursors.Hand };
+        reset.FlatAppearance.BorderSize = 0;
+        reset.Click += (_, _) => { setTheme("dark"); ApplyPreferences(); };
+        layout.Controls.Add(reset,0,6);
+        layout.Controls.Add(close,1,6);
         Controls.Add(layout);
         AcceptButton = CancelButton = close;
         L.Changed += ApplyPreferences;
         EditorTheme.Changed += ApplyPreferences;
         HandleCreated += (_, _) => EditorTheme.ApplyWindow(this);
+        DpiChanged += (_, _) => ApplyPreferences();
         ApplyPreferences();
 
-        FlowLayoutPanel Options(Dictionary<string, RadioButton> controls, (string Code, string Label)[] choices, Func<string, bool> change)
+        void Row(int index,string title,string? hint, Control control)
         {
-            var row = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, WrapContents = true,
-                Margin = new Padding(0, 4, 0, 12) };
-            foreach (var (code, label) in choices)
+            var captions = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false,
+                AutoSize = true, Anchor = AnchorStyles.Left, Margin = Padding.Empty };
+            captions.Controls.Add(new Label { AutoSize = true, Text = L.T(title), Font = new Font(UiFonts.Text,10,FontStyle.Bold),
+                Margin = Padding.Empty });
+            if (hint != null) captions.Controls.Add(new Label { AutoSize = true, Text = L.T(hint),
+                ForeColor = EditorTheme.Muted, Margin = new Padding(0,4,0,0) });
+            control.AccessibleName = L.T(title);
+            control.Anchor = AnchorStyles.Right;
+            if (index == 1) control.MinimumSize = new Size(258,70);
+            control.Margin = Padding.Empty;
+            layout.Controls.Add(captions,0,index);
+            layout.Controls.Add(control,1,index);
+        }
+
+        FlowLayoutPanel Choices(Dictionary<string,RadioButton> group,(string Id,string Label)[] options,Func<string,bool> change)
+        {
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+            foreach (var (id,label) in options)
             {
-                RadioButton radio = controls == themes && code != "system"
-                    ? new ThemeOption(code) { AutoSize = true, Cursor = Cursors.Hand, Margin = new Padding(0, 3, 8, 3) }
-                    : new RadioButton { AutoSize = true, Margin = new Padding(0, 5, 22, 5) };
-                radio.Text = label;
-                radio.AccessibleName = code;
-                radio.UseVisualStyleBackColor = false;
-                radio.CheckedChanged += (_, _) =>
-                {
-                    if (updating || !radio.Checked) return;
-                    change(code);
+                RadioButton option = group == modes ? new ModePreview(id) : new RadioButton();
+                option.AutoSize = true;
+                option.Cursor = Cursors.Hand;
+                option.Text = L.T(label);
+                option.AccessibleName = id;
+                option.Margin = new Padding(8,0,0,0);
+                option.CheckedChanged += (_,_) => {
+                    if (updating || !option.Checked) return;
+                    change(id);
                     ApplyPreferences();
                 };
-                controls.Add(code, radio);
-                row.Controls.Add(radio);
-                if (code is "light" or "paper" or "ice") row.SetFlowBreak(radio, true);
+                group.Add(id,option);
+                row.Controls.Add(option);
             }
             return row;
         }
     }
 
-    private sealed class ThemeOption(string code) : RadioButton
+    private static void Box(Graphics g, RectangleF bounds, float radius, Color fill, Color border, float stroke)
     {
-        public override Size GetPreferredSize(Size proposedSize) => LogicalToDeviceUnits(new Size(204, 42));
+        using var path = new GraphicsPath();
+        path.AddRoundedRectangle(bounds,new SizeF(radius,radius));
+        using var brush = new SolidBrush(fill);
+        using var pen = new Pen(border,stroke);
+        g.FillPath(brush,path);
+        g.DrawPath(pen,path);
+    }
 
+    private sealed class ModePreview(string code) : RadioButton
+    {
+        public override Size GetPreferredSize(Size proposedSize) => LogicalToDeviceUnits(new Size(76,68));
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            var scale = DeviceDpi / 96f;
-            var colors = EditorTheme.Swatch(code);
-            var hover = ClientRectangle.Contains(PointToClient(MousePosition));
             g.Clear(EditorTheme.Background);
-            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            using var path = new System.Drawing.Drawing2D.GraphicsPath();
-            path.AddRoundedRectangle(new RectangleF(1,1,Width-3,Height-3),new SizeF(7*scale,7*scale));
-            using var bg = new SolidBrush(Checked ? EditorTheme.Playing : hover ? EditorTheme.Hover : EditorTheme.Surface);
-            using var pen = new Pen(Checked ? EditorTheme.Accent : EditorTheme.Border, scale);
-            g.FillPath(bg,path);
-            g.DrawPath(pen,path);
-            var x = 13 * scale;
-            foreach (var color in new[] { colors[1], colors[3], colors[6] })
+            var scale = DeviceDpi / 96f;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var state = g.Save();
+            g.ScaleTransform(scale,scale);
+            var hot = ClientRectangle.Contains(PointToClient(MousePosition)) || Focused && ShowFocusCues;
+            Box(g,new(1,1,73,44),9,EditorTheme.Raised,Checked ? EditorTheme.Accent : hot ? EditorTheme.Muted : EditorTheme.Border,Checked ? 2 : 1);
+            var pair = EditorTheme.Pairs[EditorTheme.Family];
+            void Draw(string key)
             {
-                using var brush = new SolidBrush(color);
-                var circle = new RectangleF(x,Height/2f-7*scale,14*scale,14*scale);
-                g.FillEllipse(brush,circle);
-                g.DrawEllipse(Pens.Gray,circle);
-                x += 11 * scale;
+                var p = EditorTheme.Swatch(key);
+                Box(g,new(7,7,61,32),4,p[1],p[3],1);
+                using var side = new SolidBrush(p[2]);
+                using var text = new SolidBrush(p[5]);
+                using var accent = new SolidBrush(p[6]);
+                g.FillRectangle(side,9,9,12,28);
+                g.FillRectangle(text,26,12,19,2);
+                g.FillRectangle(text,26,18,31,2);
+                g.FillRectangle(text,26,24,25,2);
+                g.FillRectangle(accent,26,31,36,3);
+                g.FillEllipse(accent,12,12,5,5);
             }
-            var left = LogicalToDeviceUnits(61);
-            TextRenderer.DrawText(g, Text, Font, new Rectangle(left,0,Width-left-LogicalToDeviceUnits(26),Height),
-                EditorTheme.Text, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
-            if (Checked)
-            {
-                var cx = Width-18*scale;
-                var cy = Height/2f;
-                pen.Width = 2*scale;
-                g.DrawLines(pen,new PointF[] {new(cx-6*scale,cy),new(cx-2*scale,cy+4*scale),new(cx+5*scale,cy-4*scale)});
-            }
-            if (Focused && ShowFocusCues) ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-4,-4));
+            Draw(code == "dark" ? pair.Dark : pair.Light);
+            if (code == "system") { g.SetClip(new Rectangle(38,0,38,46)); Draw(pair.Dark); }
+            g.Restore(state);
+            var top = LogicalToDeviceUnits(46);
+            TextRenderer.DrawText(g,Text,Font,new Rectangle(0,top,Width,Height-top),
+                Checked ? EditorTheme.Accent : EditorTheme.Muted,TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
 
-    private static Label Caption(string text) => new() { Text = text, AutoSize = true,
-        Margin = Padding.Empty, ForeColor = EditorTheme.Text };
+    private sealed class Pill : Button
+    {
+        internal Color? Sample;
+        public Pill() { AutoSize = true; FlatStyle = FlatStyle.Flat; }
+        public override Size GetPreferredSize(Size proposedSize) => LogicalToDeviceUnits(new Size(Name == "preset" ? 182 : 118,34));
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.Clear(EditorTheme.Background);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var s = DeviceDpi/96f;
+            bool hot = Sample == null && (ClientRectangle.Contains(PointToClient(MousePosition)) || Focused);
+            Box(g,new(1,1,Width-3,Height-3),Height/2f-2,hot ? EditorTheme.Hover : EditorTheme.Raised,
+                hot ? EditorTheme.Accent : EditorTheme.Border,s);
+            var flags = TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+            if (Sample is { } color)
+            {
+                using var brush = new SolidBrush(color);
+                using var border = new Pen(EditorTheme.Muted,s);
+                g.FillEllipse(brush,12*s,10*s,14*s,14*s);
+                g.DrawEllipse(border,12*s,10*s,14*s,14*s);
+            }
+            else
+            {
+                TextRenderer.DrawText(g,"Aa",Font,new Rectangle(0,0,(int)(40*s),Height),EditorTheme.Accent,flags|TextFormatFlags.HorizontalCenter);
+                using var pen = new Pen(EditorTheme.Muted,1.5f*s);
+                g.DrawLines(pen,new PointF[]{new(Width-24*s,15*s),new(Width-19*s,20*s),new(Width-14*s,15*s)});
+            }
+            var left = LogicalToDeviceUnits(Sample == null ? 40 : 35);
+            TextRenderer.DrawText(g,Text,Font,new Rectangle(left,0,Width-left-4,Height),EditorTheme.Text,flags);
+        }
+    }
 
     private void ApplyPreferences()
     {
@@ -126,15 +205,46 @@ internal sealed class PreferencesDialog : Form
         SuspendLayout();
         L.ApplyTree(this);
         EditorTheme.ApplyTree(this);
-        foreach (var (code, radio) in languages) radio.Checked = code == L.Language;
-        foreach (var (code, radio) in themes) radio.Checked = code == EditorTheme.Mode;
+        foreach (var (code,radio) in languages) radio.Checked = code == L.Language;
+        foreach (var (code,radio) in modes) radio.Checked = code == EditorTheme.ColorMode;
+        preset.Text = EditorTheme.Name(EditorTheme.Family);
+        var samples = new[] { EditorTheme.Accent, EditorTheme.Background, EditorTheme.Text };
+        for (int i=0; i<colors.Length; i++)
+        {
+            colors[i].Sample = samples[i];
+            colors[i].Text = $"#{samples[i].ToArgb() & 0xffffff:X6}";
+        }
+        var size = LogicalToDeviceUnits(24);
+        menu.ImageScalingSize = new Size(size,size);
+        for (int i=0; i<menu.Items.Count; i++)
+        {
+            var item = (ToolStripMenuItem)menu.Items[i];
+            item.Text = EditorTheme.Name(i);
+            item.Checked = i == EditorTheme.Family;
+            var p = EditorTheme.Swatch(EditorTheme.Choice(i,EditorTheme.IsLight ? "light" : "dark"));
+            var badge = new Bitmap(size,size);
+            using var g = Graphics.FromImage(badge);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using var brush = new SolidBrush(p[1]);
+            g.FillEllipse(brush,0,0,size-1,size-1);
+            TextRenderer.DrawText(g,"Aa",Font,new Rectangle(0,0,size,size),p[6],
+                TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.NoPadding);
+            item.Image?.Dispose();
+            item.Image = badge;
+        }
         ResumeLayout(true);
         updating = false;
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { L.Changed -= ApplyPreferences; EditorTheme.Changed -= ApplyPreferences; }
+        if (disposing)
+        {
+            L.Changed -= ApplyPreferences;
+            EditorTheme.Changed -= ApplyPreferences;
+            foreach (ToolStripItem item in menu.Items) item.Image?.Dispose();
+            menu.Dispose();
+        }
         base.Dispose(disposing);
     }
 }

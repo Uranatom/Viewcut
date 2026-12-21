@@ -394,8 +394,8 @@ internal sealed partial class MainWindow : Form
 
     private void SystemPreferencesChanged(object sender, Microsoft.Win32.UserPreferenceChangedEventArgs e)
     {
-        if (EditorTheme.Mode != "system" || !IsHandleCreated || IsDisposed) return;
-        try { BeginInvoke(() => { if (!IsDisposed) EditorTheme.SetMode("system"); }); }
+        if (EditorTheme.ColorMode != "system" || !IsHandleCreated || IsDisposed) return;
+        try { BeginInvoke(() => { if (!IsDisposed) EditorTheme.SetMode(store.Data.Theme); }); }
         catch (InvalidOperationException) { }
     }
 

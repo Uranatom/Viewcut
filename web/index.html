@@ -43,16 +43,21 @@
     <div class="dialog-actions"><button type="button" id="rateCancel" data-i18n="rateCancel"></button><button class="accent" data-i18n="applyRate"></button></div>
   </form></dialog>
   <div id="contextMenu" role="menu" hidden></div>
-  <dialog id="preferences"><form method="dialog"><header><h2 data-i18n="preferences"></h2><button data-action="close" value="close"></button></header><label for="language" data-i18n="language"></label><select id="language"><option value="zh-CN">简体中文</option><option value="en-US">English</option></select><fieldset id="theme">
-    <legend data-i18n="theme"></legend>
-    <label><input type="radio" name="theme" value="dark"><span class="swatch" aria-hidden="true" data-theme="dark"><i></i><i></i><i></i></span><span data-i18n="dark"></span></label>
-    <label><input type="radio" name="theme" value="light"><span class="swatch" aria-hidden="true" data-theme="light"><i></i><i></i><i></i></span><span data-i18n="light"></span></label>
-    <label><input type="radio" name="theme" value="graphite"><span class="swatch" aria-hidden="true" data-theme="graphite"><i></i><i></i><i></i></span><span data-i18n="graphite"></span></label>
-    <label><input type="radio" name="theme" value="paper"><span class="swatch" aria-hidden="true" data-theme="paper"><i></i><i></i><i></i></span><span data-i18n="paper"></span></label>
-    <label><input type="radio" name="theme" value="midnight"><span class="swatch" aria-hidden="true" data-theme="midnight"><i></i><i></i><i></i></span><span data-i18n="midnight"></span></label>
-    <label><input type="radio" name="theme" value="ice"><span class="swatch" aria-hidden="true" data-theme="ice"><i></i><i></i><i></i></span><span data-i18n="ice"></span></label>
-    <label><input type="radio" name="theme" value="system"><span class="swatch" aria-hidden="true" data-theme="system"><i></i><i></i><i></i></span><span data-i18n="system"></span></label>
-  </fieldset><p class="muted" data-i18n="autoSave"></p><p><a href="./third-party-notices.txt" target="_blank" rel="noopener" data-i18n="thirdParty"></a></p></form></dialog>
+  <dialog id="preferences"><form method="dialog"><header><h2 data-i18n="preferences"></h2><button data-action="close" value="close"></button></header>
+    <div class="setting"><label for="language"><strong data-i18n="language"></strong></label><select id="language"><option value="zh-CN">简体中文</option><option value="en-US">English</option></select></div>
+    <div class="setting"><div><strong data-i18n="colorMode"></strong><small data-i18n="colorHint"></small></div><div id="theme" role="radiogroup">
+      <label><input type="radio" name="mode" value="system"><span class="mini" aria-hidden="true"></span><span data-i18n="systemShort"></span></label>
+      <label><input type="radio" name="mode" value="light"><span class="mini" aria-hidden="true"></span><span data-i18n="light"></span></label>
+      <label><input type="radio" name="mode" value="dark"><span class="mini" aria-hidden="true"></span><span data-i18n="dark"></span></label>
+    </div></div>
+    <div class="setting"><div><strong data-i18n="preset"></strong><small data-i18n="presetHint"></small></div>
+      <div class="theme-picker"><button type="button" id="themeButton" aria-expanded="false" aria-controls="themeOptions"></button><div id="themeOptions" hidden></div></div>
+    </div>
+    <div class="setting"><div><strong data-i18n="accentColor"></strong><small data-i18n="accentHint"></small></div><output data-sample="accent"></output></div>
+    <div class="setting"><div><strong data-i18n="baseColor"></strong><small data-i18n="baseHint"></small></div><output data-sample="bg"></output></div>
+    <div class="setting"><div><strong data-i18n="inkColor"></strong><small data-i18n="inkHint"></small></div><output data-sample="text"></output></div>
+    <footer><a href="./third-party-notices.txt" target="_blank" rel="noopener" data-i18n="thirdParty"></a><button type="button" id="resetTheme" data-i18n="resetTheme"></button></footer>
+  </form></dialog>
   <dialog id="renameDialog"><form><h2 data-i18n="renameClip"></h2><input id="clipName" maxlength="100" autocomplete="off"><p id="renameError" role="alert"></p><div class="dialog-actions"><button type="button" data-action="cancelRename"></button><button type="submit" data-action="confirmRename" class="accent"></button></div></form></dialog>
   <input id="fileInput" type="file" multiple hidden>
   <input id="folderInput" type="file" webkitdirectory multiple hidden>

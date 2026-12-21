@@ -25,7 +25,8 @@ internal sealed partial class FileBrowser : UserControl
     private readonly ImageList tileSize = new() { ImageSize = new Size(132, 84), ColorDepth = ColorDepth.Depth32Bit };
     private readonly List<string> history = [];
     private readonly Dictionary<string, Bitmap?> thumbnails = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Queue<BrowserEntry> thumbnailQueue = new();
+    private readonly Queue<(BrowserEntry Entry, int Index)> thumbnailQueue = new();
+    private CancellationTokenSource? thumbnailLoad;
     private readonly HashSet<string> requested = new(StringComparer.OrdinalIgnoreCase);
     private BrowserEntry[] all = [];
     private BrowserEntry[] visible = [];
@@ -235,6 +236,7 @@ internal sealed partial class FileBrowser : UserControl
 
     private void Filter()
     {
+        CancelPendingThumbnails();
         var wasUpdating = updatingEntries;
         updatingEntries = true;
         entries.VirtualListSize = 0;
@@ -289,6 +291,7 @@ internal sealed partial class FileBrowser : UserControl
 
     public void SetView(bool largeIcons, bool notify = true)
     {
+        if (!largeIcons) CancelPendingThumbnails();
         entries.View = largeIcons ? View.LargeIcon : View.Details;
         FitColumns();
         large.Emphasized = largeIcons;
@@ -348,11 +351,28 @@ internal sealed partial class FileBrowser : UserControl
         var left = Scale(8) + e.Node.Level * places.Indent;
         var iconBounds = new Rectangle(left, rect.Top, Scale(24), rect.Height);
         using var iconFont = new Font(UiFonts.Icons, Scale(16), GraphicsUnit.Pixel);
-        TextRenderer.DrawText(e.Graphics, UiFonts.Glyph(e.Node.Parent is not null ? "\uEDA2" : "\uE8B7"), iconFont,
-            iconBounds, e.Node.Parent is not null ? EditorTheme.Muted : EditorTheme.Folder,
+        if (e.Node.Parent == null && e.Node.Tag is string) DrawFolder(e.Graphics,iconBounds);
+        else TextRenderer.DrawText(e.Graphics, UiFonts.Glyph(e.Node.Parent is not null ? "\uEDA2" : "\uE7F8"), iconFont,
+            iconBounds, e.Node.Parent is not null ? EditorTheme.Muted : EditorTheme.Accent,
             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         var textLeft = iconBounds.Right + Scale(8);
         DrawText(e.Graphics, e.Node.Text, new Rectangle(textLeft, rect.Top, Math.Max(1, rect.Right - textLeft - Scale(4)), rect.Height), EditorTheme.Text);
+    }
+
+    private void DrawFolder(Graphics g, Rectangle bounds)
+    {
+        var state = g.Save();
+        g.TranslateTransform(bounds.Left + bounds.Width/2f,bounds.Top + bounds.Height/2f);
+        var factor = Math.Min(DeviceDpi / 96f, Math.Min(bounds.Width/72f,bounds.Height/54f));
+        g.ScaleTransform(factor,factor);
+        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using var tab = new SolidBrush(Color.FromArgb(238,170,47));
+        g.FillPolygon(tab,new Point[] {new(-32,-22),new(-9,-22),new(-3,-16),new(32,-16),new(32,18),new(-32,18)});
+        g.FillRectangle(Brushes.FloralWhite,-29,-13,58,12);
+        using var face = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(-32,-10,64,33),
+            Color.FromArgb(255,229,137),Color.FromArgb(255,193,55),90f);
+        g.FillRectangle(face,-32,-10,64,32);
+        g.Restore(state);
     }
 
     private void DrawEntry(object? sender, DrawListViewItemEventArgs e)
@@ -366,11 +386,20 @@ internal sealed partial class FileBrowser : UserControl
         var bounds = Rectangle.Inflate(e.Bounds, -Scale(3), -Scale(2));
         e.Graphics.FillRectangle(background, bounds);
         var scale = DeviceDpi / 96f;
-        var imageBounds = new Rectangle(bounds.X + (int)(8 * scale), bounds.Y + (int)(5 * scale),
-            Math.Max(1, bounds.Width - (int)(16 * scale)), (int)(76 * scale));
+        var captionHeight = 2 * Font.Height + Scale(6);
+        var height = Math.Max(1,Math.Min(Scale(70),bounds.Height - captionHeight - Scale(6)));
+        var imageBounds = new Rectangle(bounds.X + Scale(7), bounds.Y + Scale(5),
+            Math.Max(1, bounds.Width - Scale(14)), height);
         if (thumbnails.TryGetValue(entry.Path, out var image) && image is not null)
         {
-            var ratio = Math.Min(imageBounds.Width / (float)image.Width, imageBounds.Height / (float)image.Height);
+            var frame = Rectangle.Inflate(imageBounds,-Scale(9),-Scale(1));
+            e.Graphics.FillRectangle(Brushes.Black,imageBounds);
+            for (var y = imageBounds.Top + Scale(3); y + Scale(5) <= imageBounds.Bottom; y += Scale(10))
+            {
+                e.Graphics.FillRectangle(Brushes.WhiteSmoke,imageBounds.Left+Scale(2),y,Scale(5),Scale(5));
+                e.Graphics.FillRectangle(Brushes.WhiteSmoke,imageBounds.Right-Scale(7),y,Scale(5),Scale(5));
+            }
+            var ratio = Math.Min(frame.Width / (float)image.Width, frame.Height / (float)image.Height);
             var size = new Size((int)(image.Width * ratio), (int)(image.Height * ratio));
             e.Graphics.DrawImage(image, new Rectangle(imageBounds.Left + (imageBounds.Width - size.Width) / 2,
                 imageBounds.Top + (imageBounds.Height - size.Height) / 2, size.Width, size.Height));
@@ -380,13 +409,14 @@ internal sealed partial class FileBrowser : UserControl
                 e.Graphics.FillRectangle(dim, imageBounds);
             }
         }
+        else if (entry.Directory) DrawFolder(e.Graphics, imageBounds);
         else
         {
             using var iconFont = new Font(UiFonts.Icons, Scale(50), GraphicsUnit.Pixel);
-            TextRenderer.DrawText(e.Graphics, entry.Directory ? "\uE8B7" : entry.Video ? "\uE714" : "\uE8A5", iconFont,
-                imageBounds, entry.Directory ? EditorTheme.Folder : EditorTheme.Accent,
+            TextRenderer.DrawText(e.Graphics, entry.Video ? "\uE714" : "\uE8A5", iconFont,
+                imageBounds, EditorTheme.Accent,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            if (entry.Video) RequestThumbnail(entry);
+            if (entry.Video && !thumbnails.ContainsKey(entry.Path)) RequestThumbnail(entry,e.ItemIndex);
         }
         var caption = new Rectangle(bounds.X + Scale(3), imageBounds.Bottom + Scale(3), bounds.Width - Scale(6),
             Math.Max(1, bounds.Bottom - imageBounds.Bottom - Scale(3)));
@@ -410,9 +440,10 @@ internal sealed partial class FileBrowser : UserControl
         if (e.ColumnIndex == 0)
         {
             using var iconFont = new Font(UiFonts.Icons, Scale(16), GraphicsUnit.Pixel);
-            TextRenderer.DrawText(e.Graphics, entry.Directory ? "\uE8B7" : entry.Video ? "\uE714" : "\uE8A5",
-                iconFont, new Rectangle(bounds.X + Scale(4), bounds.Y, Scale(24), bounds.Height),
-                entry.Directory ? EditorTheme.Folder : EditorTheme.Muted,
+            var icon = new Rectangle(bounds.X + Scale(4), bounds.Y, Scale(24), bounds.Height);
+            if (entry.Directory) DrawFolder(e.Graphics,icon);
+            else TextRenderer.DrawText(e.Graphics, entry.Video ? "\uE714" : "\uE8A5",
+                iconFont, icon, EditorTheme.Muted,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             bounds.X += Scale(34);
             bounds.Width -= Scale(34);
@@ -429,10 +460,10 @@ internal sealed partial class FileBrowser : UserControl
         TextRenderer.DrawText(g, text, Font, Rectangle.Inflate(bounds, -Scale(5), 0), color,
             TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
 
-    private void RequestThumbnail(BrowserEntry entry)
+    private void RequestThumbnail(BrowserEntry entry, int index)
     {
         if (!requested.Add(entry.Path)) return;
-        thumbnailQueue.Enqueue(entry);
+        thumbnailQueue.Enqueue((entry,index));
         if (!thumbnailBusy) _ = LoadThumbnailsAsync();
     }
 
@@ -441,11 +472,19 @@ internal sealed partial class FileBrowser : UserControl
         thumbnailBusy = true;
         try
         {
-            while (!IsDisposed && thumbnailQueue.TryDequeue(out var entry))
+            while (!IsDisposed && thumbnailQueue.TryDequeue(out var task))
             {
+                var (entry,index) = task;
+                requested.Remove(entry.Path);
+                if (!LargeIcons || thumbnails.ContainsKey(entry.Path) || index >= visible.Length || visible[index] != entry ||
+                    !entries.ClientRectangle.IntersectsWith(entries.GetItemRect(index))) continue;
                 var ticket = request;
-                var image = await Task.Run(() => ShellImages.CachedThumbnail(entry.Path));
-                if (IsDisposed || ticket != request) { image?.Dispose(); continue; }
+                requested.Add(entry.Path);
+                using var load = thumbnailLoad = new CancellationTokenSource();
+                var image = await Task.Run(() => ShellImages.ThumbnailAsync(entry.Path,load.Token));
+                thumbnailLoad = null;
+                if (!load.IsCancellationRequested) requested.Remove(entry.Path);
+                if (IsDisposed || load.IsCancellationRequested || ticket != request) { image?.Dispose(); continue; }
                 if (thumbnails.Count >= 192)
                 {
                     var first = thumbnails.First();
@@ -453,16 +492,22 @@ internal sealed partial class FileBrowser : UserControl
                     thumbnails.Remove(first.Key);
                 }
                 thumbnails[entry.Path] = image;
-                entries.Invalidate();
+                if (index < visible.Length && visible[index] == entry) entries.RedrawItems(index,index,true);
             }
         }
         finally { thumbnailBusy = false; }
     }
 
-    private void ClearThumbnails()
+    private void CancelPendingThumbnails()
     {
+        thumbnailLoad?.Cancel();
         thumbnailQueue.Clear();
         requested.Clear();
+    }
+
+    private void ClearThumbnails()
+    {
+        CancelPendingThumbnails();
         foreach (var image in thumbnails.Values) image?.Dispose();
         thumbnails.Clear();
     }

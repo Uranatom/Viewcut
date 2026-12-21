@@ -15,19 +15,37 @@ internal static class EditorTheme
         ["paper"] = Colors(0xf5f3ee, 0xfffefa, 0xeeece5, 0xd9d5c9, 0x282720, 0x626057, 0x895027, 0x944305, 0xe7e3d9, 0xf5e5d7),
         ["midnight"] = Colors(0x182334, 0x101927, 0x213149, 0x364962, 0xe5efff, 0xafc1d8, 0x65b7ff, 0xf9c580, 0x30445d, 0x193d60),
         ["ice"] = Colors(0xedf3fa, 0xffffff, 0xf6f9ff, 0xc8d5e6, 0x162b44, 0x506680, 0x075eb4, 0x984707, 0xdee9f8, 0xd4e7fc),
+        ["github"] = Colors(0x0d1117, 0x010409, 0x161b22, 0x30363d, 0xe6edf3, 0x9da7b3, 0x58a6ff, 0xe3b341, 0x21262d, 0x132c49),
+        ["githubLight"] = Colors(0xf6f8fa, 0xffffff, 0xeaeef2, 0xd0d7de, 0x1f2328, 0x57606a, 0x0969da, 0x9a6700, 0xe3e9ef, 0xddf0ff),
+        ["iris"] = Colors(0x242133, 0x191724, 0x312e42, 0x48425c, 0xece8fc, 0xb9b2d1, 0xc4a7ff, 0xf6c177, 0x423c56, 0x43335e),
+        ["lilac"] = Colors(0xf4f2fb, 0xfefcff, 0xeeeaf8, 0xd8d1e9, 0x312749, 0x685d7e, 0x6941b3, 0x9a480d, 0xe3dff1, 0xe9deff),
     };
+    internal static readonly (string Dark, string Light, string DarkName, string LightName)[] Pairs = [
+        ("dark","light","Viewcut","Viewcut"), ("graphite","paper","石墨黑","暖纸白"),
+        ("midnight","ice","午夜蓝","冰川蓝"), ("github","githubLight","GitHub","GitHub"),
+        ("iris","lilac","鸢尾紫","丁香紫")
+    ];
+    public static int Family { get; private set; }
+    public static string ColorMode { get; private set; } = "dark";
+    public static string Choice(int family, string colorMode) => colorMode switch
+    {
+        "system" => family == 0 ? "system" : "system:" + Pairs[family].Dark,
+        "light" => Pairs[family].Light,
+        _ => Pairs[family].Dark
+    };
+    public static string Name(int family) => L.T(IsLight ? Pairs[family].LightName : Pairs[family].DarkName);
+
 
     private static Color[] Colors(params int[] rgb) =>
         Array.ConvertAll(rgb, value => Color.FromArgb(value | unchecked((int)0xff000000)));
 
     public static Color[] Swatch(string mode) => Palettes[mode];
     private static readonly Color[] Dark = Palettes["dark"];
-    private static readonly Color[] Light = Palettes["light"];
     private static readonly ConditionalWeakTable<Control, ColorRoles> Roles = new();
     public static string Mode { get; private set; } = "dark";
     public static bool IsLight { get; private set; }
     public static event Action? Changed;
-    private static Color[] Palette => Mode == "system" ? (IsLight ? Light : Dark) : Palettes[Mode];
+    private static Color[] Palette => Palettes[IsLight ? Pairs[Family].Light : Pairs[Family].Dark];
     public static Color Background => Palette[0];
     public static Color Surface => Palette[1];
     public static Color Raised => Palette[2];
@@ -49,8 +67,12 @@ internal static class EditorTheme
 
     public static void SetMode(string? mode)
     {
-        var normalized = mode != null && (mode == "system" || Palettes.ContainsKey(mode)) ? mode : "dark";
-        var light = normalized is "light" or "paper" or "ice" || normalized == "system" && SystemIsLight();
+        var system = mode == "system" || mode?.StartsWith("system:",StringComparison.Ordinal) == true;
+        var code = system && mode!.Length > 7 ? mode[7..] : mode;
+        Family = Math.Max(0, Array.FindIndex(Pairs, pair => pair.Dark == code || pair.Light == code));
+        ColorMode = system ? "system" : code == Pairs[Family].Light ? "light" : "dark";
+        var normalized = Choice(Family, ColorMode);
+        var light = system ? SystemIsLight() : ColorMode == "light";
         var changed = Mode != normalized || IsLight != light;
         Mode = normalized;
         IsLight = light;
