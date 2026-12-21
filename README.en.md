@@ -1,4 +1,4 @@
-# Viewcut 0.6.1
+# Viewcut 0.7.0
 
 English · [简体中文](README.md)
 
@@ -39,7 +39,7 @@ Videos stay on your device. The Mac app is currently an unnotarized test build a
 
 ## Detailed usage
 
-1. Run `artifacts/Setup/Viewcut-0.6.1-Setup-x64.exe` after building, or launch the
+1. Run `artifacts/Setup/Viewcut-0.7.0-Setup-x64.exe` after building, or launch the
    portable `artifacts/Viewcut/Viewcut.exe`. The installer supports a custom installation
    folder, optional desktop shortcut and optional Explorer context-menu commands.
 2. Browse folders in the right sidebar. Double-click a video to load it. A single click
@@ -54,7 +54,12 @@ Videos stay on your device. The Mac app is currently an unnotarized test build a
    export filename. Duplicate names are reported.
 7. Resize the sidebar and timeline using their dividers. The current video is highlighted.
 
-Lossless cuts copy the video and audio streams without re-encoding. The beginning may
+Flip horizontally or rotate clockwise by 90° from the playback bar. Hover over the speed
+button for 0.5×, 1×, 1.5×, 2× and 3×, or right-click for any speed from 0.1× to 10×.
+Adjustments are saved per source and apply to preview and future exports. Marks stay
+in source time. Adjusted clips are re-encoded (about 256 MiB per web output).
+
+With no adjustments, lossless cuts copy the video and audio streams without re-encoding. The beginning may
 include frames from an earlier keyframe. Source videos are preserved.
 
 All action buttons use matching icons. Hover over an icon for its name and shortcut.
@@ -100,7 +105,7 @@ Right-click files to access their native Windows context menu and installed Shel
 ## Building
 
 The repository contains source code. Generated installers, SDKs and media binaries are
-not committed. Use .NET 10 SDK, x64 libmpv at `.tools/mpv/libmpv-2.dll`, and the compact
+not committed. Use .NET 10 SDK, x64 libmpv at `.tools/mpv/libmpv-2.dll`, and the
 FFmpeg tools described in [media/README.md](media/README.md).
 
 ```powershell
@@ -109,8 +114,7 @@ pwsh -NoProfile -File ./installer/Build-Setup.ps1
 ```
 
 The installer build also requires Inno Setup 6.7. It bundles the .NET Desktop Runtime and
-media dependencies for offline installation. The compact FFmpeg/ffprobe pair is about
-11 MB; the full libmpv playback engine is retained.
+media dependencies for offline installation. The desktop build uses FFmpeg with encoders and a compact ffprobe.
 
 Session data is stored in `%LOCALAPPDATA%/Viewcut/session.json`. Uninstall removes installed
 files, shortcuts and registered Explorer commands. Optional settings cleanup preserves

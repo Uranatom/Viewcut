@@ -1,4 +1,4 @@
-# Viewcut 0.6.1
+# Viewcut 0.7.0
 
 简体中文 · [English](README.en.md)
 
@@ -36,7 +36,7 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 
 ## 详细操作
 
-1. 运行 `artifacts\Setup\Viewcut-0.6.1-Setup-x64.exe`，选择安装位置和快捷方式，再从开始菜单打开 Viewcut。也可以直接运行 `artifacts\Viewcut\Viewcut.exe`。
+1. 运行 `artifacts\Setup\Viewcut-0.7.0-Setup-x64.exe`，选择安装位置和快捷方式，再从开始菜单打开 Viewcut。也可以直接运行 `artifacts\Viewcut\Viewcut.exe`。
 2. 在右侧「文件」浏览文件夹。可用地址栏、常用位置或磁盘入口导航，支持后退、前进、上一级、刷新和当前目录搜索。「大图标」与「列表」按钮可切换视图。双击文件夹进入，双击视频后加载到播放器。外部右键视频仍可直接播放，右键文件夹则打开文件浏览器。
 3. 用空格键播放／暂停，左右方向键跳转三秒。按 `I` 标记起点，按 `O` 标记终点，按 `N`／`P` 查看下一条／上一条。标记会自动保存，选完后点击「导出当前素材全部片段」开始批量导出，每段生成一个文件。首次导出时可选择保存目录。
 4. 时间轴上的色块代表要保留的片段。悬停在时间轴上可查看对应画面，点击可移动播放头。点选色块后拖动左、右手柄，预览会跟随边界。滚轮缩放时间轴，按住 Shift 滚轮平移，「全览」恢复整条素材。
@@ -46,7 +46,9 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 8. 右键片段选择「删除」，或选中后按 Delete／Backspace，可删除片段标记。按住 Ctrl 点击时间轴上的多个片段，或在侧栏「片段」列表多选后，可使用「删除选中片段」或键盘批量删除。已提交的导出任务和导出的视频会保留。
 9. 操作按钮统一以图标显示，鼠标悬停可查看名称和快捷键；片段和导出数量显示在角标中。点击顶部与保存目录按钮并列的「偏好设置」，可即时切换简体中文／English，以及深色／浅色／跟随系统主题。设置自动保存，切换不会重新加载视频或更改片段、导出任务。
 
-导出采用无损快切，起点可能提前到附近的关键帧。支持 MP4、MOV、M4V、MKV、WebM、AVI、TS 和 M2TS，导出保留原容器及音视频轨。网页端在浏览器无法直接播放时会生成本地兼容预览，导出仍使用原素材。标记、保存目录和任务记录位于 `%LOCALAPPDATA%\Viewcut\session.json`。旧版片段记录会自动恢复成可编辑标记。
+控制栏支持水平镜像和顺时针旋转 90°。悬停倍速按钮可选 0.5、1.0、1.5、2.0、3.0 倍，右键输入 0.1–10 倍。设置按素材保存，立即作用于预览和该素材之后导出的所有片段。时间轴始终按原片计时。调整画面或倍速后会重新编码，网页端每个转码输出限约 256 MiB。
+
+无调整时导出采用无损快切，起点可能提前到附近的关键帧。支持 MP4、MOV、M4V、MKV、WebM、AVI、TS 和 M2TS，原速无调整时保留原容器及音视频轨。网页端在浏览器无法直接播放时会生成本地兼容预览，导出仍使用原素材。标记、保存目录和任务记录位于 `%LOCALAPPDATA%\Viewcut\session.json`。旧版片段记录会自动恢复成可编辑标记。
 
 文件浏览器的大图标优先使用 Windows 已缓存的缩略图，没有缩略图时显示视频图标。
 
@@ -85,7 +87,7 @@ Viewcut 是面向 Windows 10 22H2／Windows 11 x64 的本地视频粗筛工具�
 
 ## 体积优化
 
-桌面版自带精简 FFmpeg 和 ffprobe，专用于受支持容器的无损剪切和关键帧检查，两个工具合计约 16 MB。播放器和悬停预览由 libmpv 提供。安装包自带 .NET Desktop Runtime，可离线安装运行。
+桌面版自带支持编码的 FFmpeg 和精简 ffprobe。播放器和悬停预览由 libmpv 提供。安装包自带 .NET Desktop Runtime，可离线安装运行。
 
 ## 资源管理器菜单
 
@@ -108,12 +110,12 @@ pwsh -NoProfile -File .\Register-Explorer.ps1
 
 ## 构建与测试
 
-使用 .NET 10 SDK，把 x64 播放依赖放在 `.tools\mpv\libmpv-2.dll`，精简媒体工具及许可证放在 `.tools\ffmpeg-lite\bin`，运行 `pwsh -NoProfile -File .\Build.ps1`。也可用 `-MediaTools` 指定另一套 FFmpeg 目录。SDK 可以安装在系统中，也可以放在 `.tools\dotnet`。
+使用 .NET 10 SDK，把 x64 播放依赖放在 `.tools\mpv\libmpv-2.dll`，FFmpeg 和许可证放在 `.tools\ffmpeg`，精简 ffprobe 放在 `.tools\ffmpeg-lite\bin`，运行 `pwsh -NoProfile -File .\Build.ps1`。也可用 `-MediaTools` 指定另一套 FFmpeg 目录。SDK 可以安装在系统中，也可以放在 `.tools\dotnet`。
 
-精简媒体工具的官方源码版本、校验值、编译方法见 [media/README.md](media/README.md)，脚本为 `media/Build-FFmpegLite.sh`。请使用完整 FFmpeg 构建生成测试素材，并通过 `VIEWCUT_EXPORT_TOOLS` 指向精简工具验证导出；测试输出目录的 FFmpeg／ffprobe 同样使用精简版本，以覆盖 UI 导出路径。
+媒体工具版本和编译说明见 [media/README.md](media/README.md)。
 
 使用 Inno Setup 6.7 编译安装包，运行 `pwsh -NoProfile -File .\installer\Build-Setup.ps1`。也可通过 `-Iscc` 指定编译器路径。生成的安装包自带运行时和媒体依赖，安装时可离线使用。
 
 冒烟测试在 `tests\Viewcut.Smoke.csproj`。先构建测试项目，将三个媒体二进制文件复制到测试项目的输出目录，再运行 `Viewcut.Smoke.exe <媒体工具所在目录> <空的测试目录>`。测试会生成 H.264 MP4、HEVC MOV 样片，检查单击选择、双击播放、目录导航与搜索、两种查看方式、侧栏缩放、标记与批量导出、独立悬停预览、首尾拖动和旧版数据迁移。
 
-本地使用的 libmpv 为 shinchiro 20261106（9028187538）。发布包的 FFmpeg 为官方 release/8.1 分支 a35157abb9 的精简编译；完整 Gyan 9.0.2 essentials 只用于测试素材生成和独立解码验证。对外发布时需按所选构建处理第三方依赖的许可证和源码分发要求。 [libmpv 测试构建](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261106) · [FFmpeg 构建来源](https://www.gyan.dev/ffmpeg/builds/)
+本地使用的 libmpv 为 shinchiro 20261106（9028187538）。FFmpeg 使用 Gyan 9.0.2 essentials，ffprobe 使用 release/8.1 分支 a35157abb9 的精简构建。对外发布时需按所选构建处理第三方依赖的许可证和源码分发要求。 [libmpv 测试构建](https://github.com/shinchiro/mpv-winbuild-cmake/releases/tag/20261106) · [FFmpeg 构建来源](https://www.gyan.dev/ffmpeg/builds/)

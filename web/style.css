@@ -1,6 +1,6 @@
-:root{color-scheme:dark;--bg:#202020;--surface:#191919;--raised:#2d2d2d;--border:#404040;--text:#f2f2f2;--muted:#ababab;--accent:#99caff;--on-accent:#191919;--hover:#393939;--playing:#233341;--folder:#ffd15d;--sidebar:390px;--timeline:230px;--clip1:#99caff;--clip2:#94bcf6;--clip3:#dda9f0;--clip4:#f1be80;font:13px/1.45 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Microsoft YaHei UI",sans-serif}
+:root{color-scheme:dark;--bg:#20242b;--surface:#171a20;--raised:#2b313a;--border:#404955;--text:#e8eef5;--muted:#acb8c7;--accent:#75d8cf;--on-accent:#171a20;--hover:#38414d;--playing:#203d40;--folder:#ffd15d;--sidebar:390px;--timeline:230px;--clip1:#75d8cf;--clip2:#94bcf6;--clip3:#dda9f0;--clip4:#f1be80;font:13px/1.45 "Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,"Microsoft YaHei UI",sans-serif}
 
-:root[data-theme=light]{color-scheme:light;--bg:#f3f3f3;--surface:#fff;--raised:#fafafa;--border:#d1d1d1;--text:#1a1a1a;--muted:#5d5d5d;--accent:#005fb8;--on-accent:#fff;--hover:#e5e5e5;--playing:#e5f1fb;--folder:#986b00;--clip1:#005fb8;--clip2:#593f9b;--clip3:#912b73;--clip4:#835100}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f3f3;--surface:#fff;--raised:#fafafa;--border:#d1d1d1;--text:#1a1a1a;--muted:#5d5d5d;--accent:#006c69;--on-accent:#fff;--hover:#e5e5e5;--playing:#dcf4f0;--folder:#986b00;--clip1:#006c69;--clip2:#593f9b;--clip3:#912b73;--clip4:#835100}
 
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
@@ -174,3 +174,21 @@ body{min-height:780px}
 
 dialog a{color:var(--accent)}
 #preview video{display:block;width:240px;height:135px;object-fit:contain;background:#000}
+#player,#previewVideo{flex:none;min-width:0;min-height:0}
+#previewFrame{display:flex;align-items:center;justify-content:center;overflow:hidden;width:240px;height:135px;background:black}
+.transport .actions{gap:3px}
+.transport .rule{margin:0 5px}
+.transport button{border-radius:7px}
+#clock,[data-action=speed],#rates{font-variant-numeric:tabular-nums}
+[data-action=speed]{width:auto;min-width:60px;font-weight:600;background:var(--raised)}
+#rates{position:fixed;z-index:45;width:94px;padding:5px;background:var(--raised);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px #0005;overflow:auto}
+#rates button{display:flex;width:100%;font-weight:600}
+#rateDialog{width:min(300px,90vw)}
+#rateDialog label{margin-top:0;font-weight:600}
+#rateDialog button{width:auto;min-width:68px;margin-top:18px}
+@media(prefers-reduced-motion:no-preference){
+  button{transition:background-color .12s,color .12s,transform .1s}
+  button:enabled:active{transform:scale(.96)}
+  #rates{animation:reveal .13s ease-out}
+  @keyframes reveal{from{transform:translateY(4px);opacity:0}}
+}

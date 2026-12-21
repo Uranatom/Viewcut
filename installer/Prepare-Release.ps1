@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$Version = '0.6.2')
+param([string]$Version = '0.7.0')
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $release = Join-Path $repo 'artifacts\Release'

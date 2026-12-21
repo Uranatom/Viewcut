@@ -62,6 +62,15 @@ foreach (var clip in new[] { firstOutput, secondOutput })
     await Run(ffmpeg, "-v", "error", "-xerror", "-i", clip, "-f", "null", "-");
 var fastLength = await Duration(firstOutput);
 Assert(fastLength > 2.4 && fastLength < 4.5, $"Fast cut keeps keyframe lead-in ({fastLength:F3}s)");
+foreach (var speed in new[] { .1, 1.25, 2, 10 })
+{
+    var job = new ExportJob(source, stamp, output, 1.4, 3.4) { Edits = new MediaEdits(true,1,speed) };
+    var rendered = await exporter.ExportAsync(job, CancellationToken.None);
+    var length = await Duration(rendered);
+    var streams = await Run(ffprobe, "-v","error","-show_entries","stream=codec_type,width,height","-of","csv=p=0",rendered);
+    Assert(Math.Abs(length - 2/speed) < .14 && streams.Contains("video,360,640") && streams.Contains("audio"),
+        $"Rendered mirror + rotation at {speed}x ({length}s), with audio");
+}
 var hevc = new ExportJob(second, SourceStamp.Read(second), output, 0.5, 2.5);
 var hevcOutput = await exporter.ExportAsync(hevc, CancellationToken.None);
 await Run(ffmpeg, "-v", "error", "-xerror", "-i", hevcOutput, "-f", "null", "-");
@@ -84,6 +93,10 @@ foreach (var (ext, codec, muxer) in new[]
     var exported = await exporter.ExportAsync(new ExportJob(sample, SourceStamp.Read(sample), output, .6, 1.8), CancellationToken.None);
     Assert(Path.GetExtension(exported) == "." + ext.ToLowerInvariant(), $"{ext} retains its container");
     await Run(ffmpeg, "-v", "error", "-xerror", "-i", exported, "-f", "null", "-");
+    var transformed = await exporter.ExportAsync(new ExportJob(sample, SourceStamp.Read(sample), output, .6, 1.8)
+        { Edits = new MediaEdits(true, 1, 2) }, CancellationToken.None);
+    await Run(ffmpeg, "-v", "error", "-xerror", "-i", transformed, "-f", "null", "-");
+    Assert(Math.Abs(await Duration(transformed) - .6) < .2, $"{ext} transforms silent video");
     if (ext == "MKV") mkvOutput = exported;
     File.Delete(sample);
 }
@@ -140,6 +153,15 @@ var thread = new Thread(() =>
     player.Seek(5.2, exact: true);
     WaitUntil(() => !player.Seeking && Math.Abs(player.Position - 5.2) < 0.07);
     Console.WriteLine("PASS: Exact paused seek");
+    [System.Runtime.InteropServices.DllImport("libmpv-2.dll", EntryPoint = "mpv_get_property")]
+    static extern int ReadProperty(IntPtr handle, string name, int format, out double value);
+    var native = (IntPtr)typeof(Player).GetField("handle", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(player)!;
+    bool Has(string property, double target) => ReadProperty(native, property, 5, out var actual) == 0 && actual == target;
+    player.ApplyEdits(new MediaEdits(true,1,2));
+    WaitUntil(() => Has("speed",2) && Has("video-out-params/w",360));
+    player.ApplyEdits(MediaEdits.Original);
+    WaitUntil(() => Has("speed",1) && Has("video-out-params/w",640));
+    Console.WriteLine("PASS: Paused mpv rotation, speed and reset");
     player.Open(second);
     WaitUntil(() => player.Ready && !player.Paused && player.Position > 0.1 && player.Duration < 5);
     Console.WriteLine("PASS: Reuse embedded player for silent HEVC MOV");
@@ -179,6 +201,28 @@ var thread = new Thread(() =>
             await WaitForUi(() => app.Text.Contains("相机 素材.mp4") && labels.Any(label => label.Text.Contains("/ 00:00:09")));
             Assert(labels.Any(label => label.Text == "正在处理\n" + Path.GetFileName(source)), "Sidebar identifies the active video");
             Console.WriteLine("PASS: Double-click file activation loads the selected video");
+            var flip = controls.OfType<FluentButton>().Single(b => b.Icon == "mirror");
+            var turn = controls.OfType<FluentButton>().Single(b => b.Icon == "rotate");
+            flip.PerformClick();
+            turn.PerformClick();
+            Assert(uiStore.Data.EditsFor(source,stamp) == new MediaEdits(true,3), "Clockwise after flip uses screen coordinates");
+            var speedButton = controls.OfType<FluentButton>().Single(b => b.Icon == "speed");
+            void SetRate(string label)
+            {
+                speedButton.PerformClick();
+                var popup = app.OwnedForms.Single(f => f.Visible && f.Controls.Count == 5);
+                var options = popup.Controls.OfType<Label>().ToArray();
+                Assert(options.Select(b => b.Text).SequenceEqual(["×3.0","×2.0","×1.5","×1.0","×0.5"]), "Five playback presets");
+                typeof(Control).GetMethod("OnClick",BindingFlags.Instance | BindingFlags.NonPublic)!
+                    .Invoke(options.Single(b => b.Text == label), [EventArgs.Empty]);
+                Assert(speedButton.RateText == label && popup.IsDisposed, "Preset changes the rate and closes the menu");
+            }
+            SetRate("×2.0");
+            Snapshot("transport.png");
+            SetRate("×1.0");
+            flip.PerformClick();
+            turn.PerformClick();
+            Assert(uiStore.Data.EditsFor(source,stamp) == MediaEdits.Original, "Transform reset");
             var surface = controls.Single(control => control.Name == "videoSurface");
             Assert(surface.AllowDrop, "Player surface accepts external video drops");
             async Task DropVideo(string file)

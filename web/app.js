@@ -46,8 +46,60 @@ function report(error) {
   console.error(error);
 }
 function run(action) { return Promise.resolve().then(action).catch(report); }
+const original = {mirror:false, turns:0, speed:1};
+let edits = original, rateTimer;
+const speedButton = $('[data-action=speed]'), rates = $('#rates'), rateDialog = $('#rateDialog');
+function rateText(value) { return '×' + (Number.isInteger(value) ? value.toFixed(1) : String(value)); }
+function fitVideo(video) {
+  const box = video.parentElement, odd = edits.turns % 2;
+  video.style.width = odd ? box.clientHeight + 'px' : '100%';
+  video.style.height = odd ? box.clientWidth + 'px' : '100%';
+  video.style.transform = 'scaleX(' + (edits.mirror ? -1 : 1) + ') rotate(' + edits.turns * 90 + 'deg)';
+}
+function applyEdits(next) {
+  edits = Number.isFinite(next.speed) && next.speed >= .1 && next.speed <= 10 &&
+    [0,1,2,3].includes(next.turns) ? next : original;
+  player.defaultPlaybackRate = player.playbackRate = edits.speed;
+  fitVideo(player); fitVideo(previewVideo);
+}
+const fitObserver = new ResizeObserver(() => { fitVideo(player); fitVideo(previewVideo); });
+fitObserver.observe(player.parentElement); fitObserver.observe(previewVideo.parentElement);
+function adjust(change) { hideRates(); applyEdits({...edits,...change}); persist(); buttons(); }
+function hideRates() { clearTimeout(rateTimer); rates.hidden = true; speedButton.setAttribute('aria-expanded','false'); }
+function showRates() {
+  if (!sourceReady || rateDialog.open) return;
+  clearTimeout(rateTimer);
+  const box = speedButton.getBoundingClientRect();
+  rates.hidden = false; speedButton.setAttribute('aria-expanded','true');
+  rates.style.left = Math.max(4, Math.min(innerWidth-rates.offsetWidth-4, box.left + (box.width-rates.offsetWidth)/2)) + 'px';
+  rates.style.bottom = innerHeight - box.top + 4 + 'px';
+  rates.style.maxHeight = Math.max(40,box.top-8) + 'px';
+  for (const button of rates.children) button.classList.toggle('selected', Number(button.value) === edits.speed);
+}
+for (const speed of [3,2,1.5,1,.5]) {
+  const option = document.createElement('button');
+  option.value = speed; option.textContent = rateText(speed);
+  option.onclick = () => adjust({speed});
+  rates.append(option);
+}
+speedButton.onmouseenter = showRates;
+rates.onmouseenter = () => clearTimeout(rateTimer);
+rates.onmouseleave = speedButton.onmouseleave = () => { rateTimer = setTimeout(hideRates,180); };
+speedButton.oncontextmenu = event => {
+  event.preventDefault(); hideRates(); if (!sourceReady) return;
+  $('#rateInput').value = edits.speed; rateDialog.showModal(); $('#rateInput').select();
+};
+$('#rateCancel').onclick = () => rateDialog.close();
+rateDialog.querySelector('form').onsubmit = event => {
+  event.preventDefault(); adjust({speed:$('#rateInput').valueAsNumber}); rateDialog.close();
+};
+window.addEventListener('resize', hideRates);
+window.addEventListener('blur', hideRates);
+document.addEventListener('keydown', event => { if (event.key === 'Escape') hideRates(); });
+document.addEventListener('pointerdown', event => { if (!rates.contains(event.target) && event.target !== speedButton) hideRates(); });
+
 function persist() {
-  if (active) { drafts[sourceKey] = { clips:editor.snapshot(), at:Date.now() }; editors.delete(sourceKey); editors.set(sourceKey, editor); }
+  if (active) { drafts[sourceKey] = { edits, clips:editor.snapshot(), at:Date.now() }; editors.delete(sourceKey); editors.set(sourceKey, editor); }
   const keys = Object.keys(drafts).sort((a,b) => drafts[b].at - drafts[a].at); for (const key of keys.slice(64)) delete drafts[key];
   while (editors.size > 64) editors.delete(editors.keys().next().value);
   clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { localStorage.setItem('viewcut.preferences', JSON.stringify(preferences)); localStorage.setItem('viewcut.drafts', JSON.stringify(drafts)); } catch { status(t('saveUnavailable')); } }, 80);
@@ -68,7 +120,12 @@ function localize() {
   $('#destinationLabel').textContent = destination?.name || (!hasDirectoryAccess ? t('browserDownloads') : ''); renderAll(); status(t('ready')); persist();
 }
 function buttons() {
-  for (const name of ['play','markIn','markOut','fit','zoomIn','zoomOut']) $(`[data-action="${name}"]`).disabled = !sourceReady;
+  speedButton.textContent = rateText(edits.speed);
+  $('[data-action=mirror]').setAttribute('aria-pressed', edits.mirror);
+  $('[data-action=mirror]').classList.toggle('selected', edits.mirror);
+  $('[data-action=rotate]').classList.toggle('selected', !!edits.turns);
+  speedButton.classList.toggle('selected', edits.speed !== 1);
+  for (const name of ['mirror','rotate','speed','play','markIn','markOut','fit','zoomIn','zoomOut']) $(`[data-action="${name}"]`).disabled = !sourceReady;
   $('[data-action=previous]').disabled = !active || videoEntries().length < 2; $('[data-action=next]').disabled = !active || videoEntries().length < 2;
   $('[data-action=undo]').disabled = !editor.undoStack.length; $('[data-action=redo]').disabled = !editor.redoStack.length;
   const exp = $('[data-action=export]'); exp.disabled = !sourceReady || !editor.clips.length || !!exportWorker;
@@ -94,7 +151,7 @@ function renderTimeline() {
   const span = duration / zoom, rawStep = span / Math.max(2, viewport.clientWidth / 90), power = 10 ** Math.floor(Math.log10(rawStep || 1));
   const step = [1,2,5,10].map(n => n * power).find(n => n >= rawStep) || 1;
   $('#ruler').replaceChildren();
-  if (duration) for (let at = 0; at <= duration + .0001; at += step) { const tick = element('span','tick',format(at,false)); tick.style.left = at / duration * 100 + '%'; $('#ruler').append(tick); }
+  if (duration) for (let at = 0; at <= duration + .0001; at += step) { const tick = element('span','tick',step < 1 ? format(at,true).slice(3) : format(at,false)); tick.style.left = at / duration * 100 + '%'; $('#ruler').append(tick); }
   const layer = $('#clipLayer'); layer.replaceChildren(); const lanes = [];
   for (const clip of [...editor.clips].sort((a,b) => a.start - b.start)) {
     let lane = lanes.findIndex(end => end <= clip.start); if (lane === -1) lane = lanes.length; lanes[lane] = clip.end;
@@ -166,6 +223,7 @@ async function openVideo(entry) {
   compatibilityPreview?.close();
   persist(); player.pause(); sourceReady = false; previewReady = false; active = { entry,file }; duration = 0;
   sourceKey = JSON.stringify([rootId, entry.file?.webkitRelativePath || entry.name, ...folders.slice(1).map(f => f.name),file.size,file.lastModified]);
+  applyEdits(drafts[sourceKey]?.edits ?? original);
   editor = editors.get(sourceKey) || new Editor(drafts[sourceKey]?.clips || []); editor.mark = null; zoom = 1; viewport.scrollLeft = 0;
   $('#preview').hidden = true;
   $('#empty').hidden = true; $('#mediaName').textContent = $('#activeName').textContent = file.name; document.title = `Viewcut · ${file.name}`; status(t('loading')); renderAll();
@@ -214,6 +272,7 @@ async function exportAll() {
   if (hasDirectoryAccess) { if (!destination) await chooseDestination(); else await permission(destination,'readwrite'); }
   await changedSource();
   const clips = editor.snapshot(), file = active.file;
+  const settings = edits;
   const existing = new Set(); if (destination) for await (const name of destination.keys()) existing.add(name.toLocaleLowerCase());
   for (const clip of clips) { const name = outputName(file.name,clip).toLocaleLowerCase(); if (existing.has(name)) throw new Error('existingOutput'); existing.add(name); }
   jobs = clips.map(c => ({id:c.id,name:outputName(file.name,c),state:'waiting'})); renderJobs();
@@ -228,7 +287,7 @@ async function exportAll() {
     if (data.type === 'error') { const job = jobs.find(j => j.state === 'exporting'); if (job) job.state = 'failed'; finish(); report(new Error(data.key)); }
   };
   exportWorker.onerror = error => { finish(); report(new Error(error.message)); };
-  exportWorker.postMessage({file,clips,directory:hasDirectoryAccess ? destination : null});
+  exportWorker.postMessage({file,clips,edits:settings,directory:hasDirectoryAccess ? destination : null});
 }
 function renameClip(id) {
   const clip = editor.clips.find(c => c.id === id); if (!clip) return;
@@ -309,7 +368,7 @@ function pumpPreview() {
 previewVideo.onloadedmetadata = () => { previewReady = true; pumpPreview(); };
 previewVideo.onseeked = () => { previewBusy = false; paintPreview(); if (previewVideo.requestVideoFrameCallback && previewVideo.readyState >= 2) previewVideo.requestVideoFrameCallback(() => paintPreview()); pumpPreview(); };
 previewVideo.onloadeddata = previewVideo.oncanplay = () => { paintPreview(); pumpPreview(); };
-player.onloadedmetadata = () => { duration = player.duration; if (!Number.isFinite(duration) || duration <= 0 || !player.videoWidth) { void prepareCompatiblePlayback(); return; } sourceReady = true; renderTimeline(); buttons(); status(t('ready')); };
+player.onloadedmetadata = () => { duration = player.duration; if (!Number.isFinite(duration) || duration <= 0 || !player.videoWidth) { void prepareCompatiblePlayback(); return; } sourceReady = true; applyEdits(edits); renderTimeline(); buttons(); status(t('ready')); };
 player.onerror = () => { void prepareCompatiblePlayback(); };
 player.ontimeupdate = clock;
 let frameLoop = 0;
@@ -418,6 +477,9 @@ $('#stage').ondrop = event => { event.preventDefault(); dropDepth = 0; $('#stage
 document.addEventListener('dragover',event => { if (fileDrag(event)) event.preventDefault(); });
 document.addEventListener('drop',event => { if (fileDrag(event)) event.preventDefault(); });
 const actions = {
+  mirror:() => adjust({mirror:!edits.mirror}),
+  rotate:() => adjust({turns:(edits.turns + (edits.mirror ? 3 : 1)) % 4}),
+  speed:showRates,
   destination:chooseDestination, showDestination:async () => { if (!hasDirectoryAccess) { if (downloadUrl) $('#downloadDialog').showModal(); return; } if (destination) { await navigate([destination]); status(t('exportFolderShown')); } },preferences:() => $('#preferences').showModal(),
   downloadZip:() => { if (!downloadUrl) return; const anchor = element('a'); anchor.href = downloadUrl; anchor.download = downloadFilename; document.body.append(anchor); anchor.click(); anchor.remove(); $('#downloadDialog').close(); status(t('downloadStarted')); },
   play:() => sourceReady && (player.paused ? player.play() : player.pause()),previous:() => adjacent(-1),next:() => adjacent(1),markIn,markOut,

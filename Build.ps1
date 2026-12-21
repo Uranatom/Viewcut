@@ -16,15 +16,21 @@ if (!$Dotnet) {
 
 $app = Join-Path $PSScriptRoot 'Viewcut.csproj'
 $Output = [IO.Path]::GetFullPath($Output)
-if (!$MediaTools) { $MediaTools = Join-Path $Tools 'ffmpeg-lite\bin' }
+if (!$MediaTools) { $MediaTools = Join-Path $Tools 'ffmpeg' }
+$probe = Join-Path $Tools 'ffmpeg-lite\bin\ffprobe.exe'
+if (!(Test-Path -LiteralPath $probe)) { $probe = Join-Path $MediaTools 'ffprobe.exe' }
 $dependencies = @((Join-Path $Tools 'mpv\libmpv-2.dll'),
-    (Join-Path $MediaTools 'ffmpeg.exe'), (Join-Path $MediaTools 'ffprobe.exe'))
+    (Join-Path $MediaTools 'ffmpeg.exe'), $probe)
 foreach ($dependency in $dependencies) {
     if (!(Test-Path -LiteralPath $dependency)) {
-        throw "Missing $dependency. Build the compact tools with media/Build-FFmpegLite.sh or specify -MediaTools."
+        throw "Missing $dependency. See media/README.md for the required media tools."
     }
 }
 
+$encoders = & $dependencies[1] -hide_banner -encoders 2>&1 | Out-String
+foreach ($encoder in 'libx264','libvpx-vp9','aac','libopus','libmp3lame','ac3') {
+    if ($encoders -notmatch "\b$encoder\b") { throw "Missing FFmpeg encoder: $encoder" }
+}
 $restore = @($app, '-r', 'win-x64', '-p:SelfContained=true')
 if ($RestoreConfig) { $restore += @('--configfile', $RestoreConfig) }
 & $Dotnet restore @restore

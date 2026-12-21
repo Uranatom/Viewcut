@@ -33,10 +33,18 @@ internal sealed class Exporter(string toolsDirectory)
         var arguments = new List<string>
         {
             "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
-            "-ss", Seconds(job.Start), "-i", job.Source, "-t", Seconds(job.End - job.Start),
-            "-map", "0:V:0", "-map", "0:a?", "-map_chapters", "-1"
+            "-ss", Seconds(job.Start)
         };
-        arguments.AddRange(["-c", "copy", "-avoid_negative_ts", "make_zero", "-f", muxer]);
+        if (job.Edits != MediaEdits.Original) arguments.AddRange(["-t", Seconds(job.End - job.Start)]);
+        arguments.AddRange(["-i", job.Source]);
+        if (job.Edits == MediaEdits.Original) arguments.AddRange(["-t", Seconds(job.End - job.Start)]);
+        arguments.AddRange([
+            "-map", "0:V:0", "-map", "0:a?", "-map_chapters", "-1"
+        ]);
+        arguments.AddRange(job.Edits.Encoding(muxer));
+        if (job.Edits == MediaEdits.Original) arguments.AddRange(["-avoid_negative_ts", "make_zero"]);
+        else arguments.AddRange(["-t", Seconds((job.End - job.Start) / job.Edits.Speed)]);
+        arguments.AddRange(["-f", muxer]);
         if (extension == ".m2ts") arguments.AddRange(["-mpegts_m2ts_mode", "1"]);
         arguments.Add(staging);
 

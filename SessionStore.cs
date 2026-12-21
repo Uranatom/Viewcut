@@ -21,6 +21,7 @@ internal sealed record ClipDraft(string Source, SourceStamp Stamp, double Start,
 
 internal sealed record ExportJob(string Source, SourceStamp Stamp, string Folder, double Start, double End)
 {
+    public MediaEdits Edits { get; init; } = MediaEdits.Original;
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid? ClipId { get; set; }
     public string? Name { get; init; }
@@ -31,6 +32,10 @@ internal sealed record ExportJob(string Source, SourceStamp Stamp, string Folder
 
 internal sealed class Session
 {
+    public sealed record SourceEdits(string Source, SourceStamp Stamp, MediaEdits Edits);
+    public List<SourceEdits> Adjustments { get; init; } = [];
+    public MediaEdits EditsFor(string source, SourceStamp stamp) => Adjustments.LastOrDefault(item =>
+        item.Stamp == stamp && string.Equals(item.Source, source, StringComparison.OrdinalIgnoreCase))?.Edits ?? MediaEdits.Original;
     public int Version { get; set; }
     public string Language { get; set; } = "zh-CN";
     public string Theme { get; set; } = "dark";
@@ -47,7 +52,7 @@ internal sealed class Session
         .ToArray();
 
     public ExportJob? ExportFor(ClipDraft clip, string? folder) => Jobs.LastOrDefault(job =>
-        job.ClipId == clip.Id && job.Stamp == clip.Stamp && job.Start == clip.Start && job.End == clip.End
+        job.ClipId == clip.Id && job.Edits == EditsFor(clip.Source, clip.Stamp) && job.Stamp == clip.Stamp && job.Start == clip.Start && job.End == clip.End
         && string.Equals(job.Name, clip.Name, StringComparison.Ordinal)
         && string.Equals(job.Source, clip.Source, StringComparison.OrdinalIgnoreCase)
         && string.Equals(job.Folder, folder, StringComparison.OrdinalIgnoreCase));
@@ -56,7 +61,8 @@ internal sealed class Session
     {
         var batch = LatestClips(source, stamp)
             .Where(clip => CanQueue(clip, folder))
-            .Select(clip => new ExportJob(source, stamp, folder, clip.Start, clip.End) { ClipId = clip.Id, Name = clip.Name })
+            .Select(clip => new ExportJob(source, stamp, folder, clip.Start, clip.End)
+                { ClipId = clip.Id, Name = clip.Name, Edits = EditsFor(source, stamp) })
             .OrderByDescending(job => job.Name is not null)
             .ToArray();
         Jobs.AddRange(batch);

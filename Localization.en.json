@@ -1,4 +1,9 @@
 {
+  "水平镜像": "Flip horizontally",
+  "顺时针旋转 90°": "Rotate 90° clockwise",
+  "倍速 · 右键自定义": "Playback speed · Right-click to customize",
+  "自定义倍速（0.1–10）": "Custom speed (0.1–10)",
+  "无效的播放设置。": "Invalid playback settings.",
   "{0}    ·    保存到 {1}": "{0}    ·    Save to {1}",
   "{0} 个项目": "{0} items",
   "{0} 个项目　|　{1}": "{0} items　|　{1}",

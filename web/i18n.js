@@ -1,4 +1,7 @@
 export const strings = {
+  mirror:['水平镜像','Flip horizontally'],rotate:['顺时针旋转 90°','Rotate 90° clockwise'],
+  speed:['倍速 · 右键自定义','Playback speed · Right-click to customize'],customRate:['自定义倍速（0.1–10）','Custom speed (0.1–10)'],
+  rateCancel:['取消','Cancel'],applyRate:['应用','Apply'],
   preferences:['偏好设置','Preferences'],destination:['选择保存目录','Choose export folder'],showDestination:['打开保存目录','Open export folder'],
   play:['播放 / 暂停（Space）','Play / pause (Space)'],previous:['上一条（P）','Previous video (P)'],next:['下一条（N）','Next video (N)'],markIn:['标记起点（I）','Mark in (I)'],markOut:['标记终点（O）','Mark out (O)'],
   undo:['撤销（Ctrl+Z）','Undo (Ctrl+Z)'],redo:['重做（Ctrl+Y / Ctrl+Shift+Z）','Redo (Ctrl+Y / Ctrl+Shift+Z)'],zoomIn:['放大时间轴','Zoom in'],zoomOut:['缩小时间轴','Zoom out'],fit:['全览','Fit timeline'],export:['导出当前素材全部片段','Export all clips from this video'],cancelExport:['取消导出','Cancel export'],

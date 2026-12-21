@@ -9,12 +9,13 @@ self.onmessage = async ({ data }) => {
   controller = new AbortController(); const signal = controller.signal;
   let currentName = null, created = false, complete = 0, session;
   try {
-    const { file, clips, directory } = data;
+    const { file, clips, directory, edits } = data;
     self.postMessage({ type:'indexing' });
     const format = videoFormat(file.name);
     if (!format) throw new Error('unsupportedFile');
     let index;
-    if (['mp4','mov'].includes(format.muxer)) {
+    const render = edits && (edits.turns || edits.mirror || edits.speed !== 1);
+    if (!render && ['mp4','mov'].includes(format.muxer)) {
       try { index = await indexFile(file, signal); }
       catch (error) {
         if (!['fragmentedMp4','unsupportedTracks','complexEdits'].includes(error.message)) throw error;
@@ -39,7 +40,7 @@ self.onmessage = async ({ data }) => {
       signal.throwIfAborted(); const clip = clips[i]; currentName = outputName(file.name, clip); created = false;
       self.postMessage({ type:'running', id:clip.id, name:currentName });
       const plan = index ? planCut(index, clip.start, clip.end) : null;
-      const blob = !plan ? await session.request({clip, ...format}) : null;
+      const blob = !plan ? await session.request({clip, edits:render ? edits : null, ...format}) : null;
       const result = {type:'done', id:clip.id, name:currentName, actualStart:plan?.actualStart, end:plan?.end};
       if (!directory) {
         downloads.push({name:currentName,blob:blob ?? new Blob([plan.header,...plan.ranges.map(r => file.slice(r.start,r.end))],{type:format.mime})});

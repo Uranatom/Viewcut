@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace Viewcut;
 
-internal sealed class MainWindow : Form
+internal sealed partial class MainWindow : Form
 {
     private readonly SessionStore store;
     private readonly Exporter exporter = new(AppContext.BaseDirectory);
@@ -162,7 +162,10 @@ internal sealed class MainWindow : Form
             dialog.Opacity = Opacity;
             dialog.ShowDialog(this);
         };
-        toolbar.Controls.AddRange([wordmark, Button(L.T("选择保存目录"), ChooseDestination), Button(L.T("打开保存目录"), OpenDestination), preferences]);
+        var logo = new PictureBox { Size = new Size(30,30), Margin = new Padding(0,6,8,0),
+            Image = Icon?.ToBitmap(), SizeMode = PictureBoxSizeMode.Zoom };
+        logo.Disposed += (_, _) => logo.Image?.Dispose();
+        toolbar.Controls.AddRange([logo, wordmark, Button(L.T("选择保存目录"), ChooseDestination), Button(L.T("打开保存目录"), OpenDestination), preferences]);
 
         var transport = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false,
             Margin = Padding.Empty, Padding = new Padding(0, 5, 0, 5) };
@@ -170,6 +173,7 @@ internal sealed class MainWindow : Form
         Emphasize(exportAll, true);
         transport.Controls.AddRange([pause, Button(L.T("P  上一条"), () => MoveFile(-1)), Button(L.T("N  下一条"), () => MoveFile(1)),
             Button(L.T("I  起点"), MarkStart), Button(L.T("O  终点"), MarkEnd)]);
+        ConfigureTransport(transport);
         var transportBar = new BufferedLayout { Dock = DockStyle.Fill, RowCount = 1, ColumnCount = 2, Margin = Padding.Empty };
         transportBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         transportBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute));
@@ -446,6 +450,7 @@ internal sealed class MainWindow : Form
             activeFile.AccessibleDescription = path;
             browser.SetPlayingFile(path);
             sourceStamp = stamp;
+            ApplyEdits(store.Data.EditsFor(path, stamp));
             start = null;
             selectedClip = null;
             selectedClips.Clear();
@@ -633,6 +638,7 @@ internal sealed class MainWindow : Form
             return;
         }
         preview ??= new FramePreview();
+        preview.ApplyEdits(edits);
         var position = seconds.Value >= mediaDuration ? Math.Max(0, mediaDuration - 0.04) : seconds.Value;
         preview.Request(this, current, position, anchor);
     }

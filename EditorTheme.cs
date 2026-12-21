@@ -6,12 +6,12 @@ namespace Viewcut;
 
 internal static class EditorTheme
 {
-    private static readonly Color[] Dark = [Color.FromArgb(32, 32, 32), Color.FromArgb(25, 25, 25),
-        Color.FromArgb(45, 45, 45), Color.FromArgb(64, 64, 64), Color.FromArgb(242, 242, 242),
-        Color.FromArgb(171, 171, 171), Color.FromArgb(153, 202, 255), Color.FromArgb(251, 192, 111)];
+    private static readonly Color[] Dark = [Color.FromArgb(32, 36, 43), Color.FromArgb(23, 26, 32),
+        Color.FromArgb(43, 49, 58), Color.FromArgb(64, 73, 85), Color.FromArgb(232, 238, 245),
+        Color.FromArgb(172, 184, 199), Color.FromArgb(117, 216, 207), Color.FromArgb(251, 192, 111)];
     private static readonly Color[] Light = [Color.FromArgb(243, 243, 243), Color.White,
         Color.FromArgb(250, 250, 250), Color.FromArgb(209, 209, 209), Color.FromArgb(26, 26, 26),
-        Color.FromArgb(93, 93, 93), Color.FromArgb(0, 95, 184), Color.FromArgb(156, 87, 0)];
+        Color.FromArgb(93, 93, 93), Color.FromArgb(0, 108, 105), Color.FromArgb(156, 87, 0)];
     private static readonly Color[] DarkClips = [Dark[6], Color.FromArgb(148, 188, 246),
         Color.FromArgb(221, 169, 240), Color.FromArgb(241, 190, 128)];
     private static readonly Color[] LightClips = [Light[6], Color.FromArgb(89, 63, 155),
@@ -29,8 +29,8 @@ internal static class EditorTheme
     public static Color Muted => Palette[5];
     public static Color Accent => Palette[6];
     public static Color Marker => Palette[7];
-    public static Color Hover => IsLight ? Color.FromArgb(229, 229, 229) : Color.FromArgb(57, 57, 57);
-    public static Color Playing => IsLight ? Color.FromArgb(229, 241, 251) : Color.FromArgb(35, 51, 65);
+    public static Color Hover => IsLight ? Color.FromArgb(229, 229, 229) : Color.FromArgb(56, 65, 77);
+    public static Color Playing => IsLight ? Color.FromArgb(220, 244, 240) : Color.FromArgb(32, 61, 64);
     public static Color Folder => IsLight ? Color.FromArgb(152, 107, 0) : Color.FromArgb(255, 209, 93);
     public static Color OnAccent => IsLight ? Color.White : Dark[1];
     public static Color VideoText => Dark[4];

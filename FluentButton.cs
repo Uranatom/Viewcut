@@ -19,6 +19,8 @@ internal sealed class FluentButton : Button
     public bool Emphasized { get; set; }
     [DefaultValue(null)]
     public string? Glyph { get; init; }
+    [DefaultValue(null)]
+    public string? RateText { get; set; }
 
     public FluentButton()
     {
@@ -69,7 +71,7 @@ internal sealed class FluentButton : Button
         using var path = new GraphicsPath();
         var rect = new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f);
         var scale = DeviceDpi / 96f;
-        path.AddRoundedRectangle(rect, new SizeF(5 * scale, 5 * scale));
+        path.AddRoundedRectangle(rect, new SizeF(7 * scale, 7 * scale));
         var background = !Enabled ? EditorTheme.Raised : Emphasized ? EditorTheme.Accent
             : pressed ? EditorTheme.Surface : hover ? EditorTheme.Hover : BackColor;
         using var fill = new SolidBrush(background);
@@ -78,7 +80,34 @@ internal sealed class FluentButton : Button
         e.Graphics.DrawPath(border, path);
         var color = !Enabled ? EditorTheme.Muted : Emphasized ? EditorTheme.OnAccent : EditorTheme.Text;
         var iconBounds = new Rectangle(0, 0, Math.Min(Width, (int)Math.Ceiling(36 * scale)), Height);
-        if (Icon is "mark-in" or "mark-out")
+        if (RateText is not null)
+        {
+            using var font = new Font(UiFonts.Display, 14 * scale, GraphicsUnit.Pixel);
+            TextRenderer.DrawText(e.Graphics, RateText, font, ClientRectangle, color,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+        else if (Icon is "mirror" or "rotate")
+        {
+            var g = e.Graphics;
+            var state = g.Save();
+            g.TranslateTransform(Width / 2f, Height / 2f + (pressed ? scale : 0));
+            g.ScaleTransform(scale, scale);
+            using var pen = new Pen(color, 1.45f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+            if (Icon == "mirror")
+            {
+                foreach (int side in new[] { -1, 1 })
+                    g.DrawPolygon(pen, new Point[] { new(3 * side,-6),new(9 * side,6),new(3 * side,6) });
+                for (int y = -9; y <= 5; y += 7) g.DrawLine(pen, 0,y,0,y+4);
+            }
+            else
+            {
+                g.DrawArc(pen,-7,-8,14,14,185,165);
+                g.DrawLines(pen, new Point[] { new(2,-3),new(7,-1),new(9,-6) });
+                g.DrawRectangle(pen,-7,1,10,7);
+            }
+            g.Restore(state);
+        }
+        else if (Icon is "mark-in" or "mark-out")
         {
             using var pen = new Pen(color, 1.5f * scale) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
             var x = iconBounds.Width / 2f;
@@ -109,7 +138,7 @@ internal sealed class FluentButton : Button
     {
         var scale = DeviceDpi / 96f;
         var badge = ButtonIcons.Badge(Text);
-        var width = (int)Math.Ceiling((badge is null ? 36 : 44 + (badge.Length - 1) * 5) * scale);
+        var width = (int)Math.Ceiling((RateText is not null ? Math.Max(62, RateText.Length * 9 + 14) : badge is null ? 36 : 44 + (badge.Length - 1) * 5) * scale);
         return new Size(Math.Max(MinimumSize.Width, width), Math.Max(MinimumSize.Height, (int)Math.Ceiling(36 * scale)));
     }
 

@@ -90,6 +90,20 @@ internal sealed partial class Player : IDisposable
         if (Ready) Command(0, "cycle", "pause");
     }
 
+    private MediaEdits edits = MediaEdits.Original;
+    public void ApplyEdits(MediaEdits next)
+    {
+        if (!preview && edits.Speed != next.Speed)
+            Command(0, "set", "speed", next.Speed.ToString("R", CultureInfo.InvariantCulture));
+        if (edits.Mirror != next.Mirror || edits.Turns != next.Turns)
+        {
+            var geometry = string.Join(',', next.Geometry());
+            Command(0, "set", "hwdec", geometry.Length == 0 ? "auto-safe" : "auto-copy");
+            Command(0, "set", "vf", geometry.Length == 0 ? "" : $"lavfi=[{geometry}]");
+        }
+        edits = next;
+    }
+
     public void Seek(double seconds, bool exact)
     {
         if (!Ready) return;

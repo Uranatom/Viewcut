@@ -13,6 +13,12 @@ internal sealed class FramePreview : Form
         TextAlign = ContentAlignment.MiddleLeft
     };
     private Player? player;
+    private MediaEdits edits = MediaEdits.Original;
+    public void ApplyEdits(MediaEdits next)
+    {
+        edits = next;
+        player?.ApplyEdits(next);
+    }
     private string? source;
     private string? loaded;
     private double desired;
@@ -82,6 +88,7 @@ internal sealed class FramePreview : Form
             {
                 player ??= new Player(video.Handle, preview: true);
                 player.Open(source, desired);
+                player.ApplyEdits(edits);
                 loaded = source;
                 issued = desired;
             }

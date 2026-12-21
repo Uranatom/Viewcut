@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#005fb8"/><g fill="none" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"><path d="M13 13h28v28H13zM23 23h28v28H23z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="blade" x2="1" y2="1"><stop stop-color="#a5fff0"/><stop offset="1" stop-color="#34d3cb"/></linearGradient>
+    <linearGradient id="cut" x2=".3" y2="1"><stop stop-color="#bdbaff"/><stop offset="1" stop-color="#737cf5"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#141924"/>
+  <path fill="url(#cut)" d="M6 14h13l11 22-7 13z"/>
+  <path fill="url(#blade)" d="M26 51 44 14h14L39 51z"/>
+  <path fill="#edfaff" d="M28 12v14l11-7z"/>
+</svg>

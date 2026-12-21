@@ -1,6 +1,14 @@
-# Compact FFmpeg tools
+# Desktop media tools
 
-Viewcut copies packets without re-encoding. The compact tools include the file protocol,
+Put the [Gyan FFmpeg 9.0.2 essentials](https://www.gyan.dev/ffmpeg/builds/)
+binary and LICENSE in `.tools/ffmpeg/` ([source](https://github.com/FFmpeg/FFmpeg/commit/946fcce07b), GPL v3).
+Transforms require libx264, libvpx-vp9, AAC, AC3, libmp3lame and libopus.
+Unadjusted videos use stream copy. Build.ps1 prefers the compact ffprobe below,
+falling back to ffprobe in the FFmpeg directory.
+
+## Compact probe
+
+Only ffprobe is used from this pair. The compact tools include the file protocol,
 MOV/MP4, Matroska/WebM, AVI and MPEG-TS demuxers and muxers, packet parsers, required
 bitstream filters and decoders used during stream analysis. libmpv handles playback.
 

@@ -37,6 +37,7 @@ try {
       page.on('console', message => { if (message.type() === 'error') console.log(name, message.text()); });
       await page.addInitScript(() => {
         window.showDirectoryPicker = undefined;
+        localStorage.clear();
         const createObjectURL = URL.createObjectURL.bind(URL);
         URL.createObjectURL = blob => {
           if (blob.type === 'application/zip') window.viewcutTestArchive = blob;
@@ -44,7 +45,8 @@ try {
         };
       });
       await page.goto(host?.url ?? process.env.VIEWCUT_FORMAT_TEST_URL);
-      for (const [ext] of fixtures) {
+      for (const adjusted of [false,true]) for (const [ext] of fixtures) {
+        if (adjusted) await page.reload();
         const clip = 'sample_001.' + ext.toLowerCase();
         console.log(`Testing ${name}: ${ext}`);
         await page.locator('#fileInput').setInputFiles(path.join(output, 'sample.' + ext));
@@ -56,6 +58,30 @@ try {
             await page.locator('#player').evaluate((video, time) => { video.currentTime = time; }, time);
             await page.waitForFunction(time => { const video = document.querySelector('#player'); return video.readyState >= 2 && !video.seeking && Math.abs(video.currentTime - time) < .1; }, time);
             await page.locator(`[data-action=${action}]`).click();
+          }
+          if (adjusted) {
+            const rate = page.locator('[data-action=speed]');
+            for (const speed of [.1,10,1.25]) {
+              await rate.click({button:'right'});
+              await page.locator('#rateInput').fill(String(speed));
+              await page.locator('#rateInput').press('Enter');
+              assert.equal(await page.locator('#player').evaluate(v => v.playbackRate), speed);
+            }
+            await page.locator('[data-action=mirror]').click();
+            await page.locator('[data-action=rotate]').click();
+            await rate.hover();
+            assert.equal(await page.locator('#rates button').count(),5);
+            if (ext === 'mp4') {
+              await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished)));
+              await page.screenshot({path:path.join(output,name+'-rates.png')});
+            }
+            await page.locator('#rates button[value="2"]').click();
+            assert.equal(await rate.textContent(),'×2.0');
+            if (ext === 'mov' || ext === 'm4v') {
+              await rate.click({button:'right'});
+              await page.locator('#rateInput').fill(ext === 'mov' ? '0.1' : '10');
+              await page.locator('#rateInput').press('Enter');
+            }
           }
           await page.locator('[data-action=export]').click();
           await page.locator('#downloadDialog[open]').waitFor({timeout:60000});
@@ -78,9 +104,17 @@ try {
         const extra = 30 + nameLength;
         assert.equal(archive.readUInt16LE(extra), 1);
         const size = Number(archive.readBigUInt64LE(extra + 4));
-        const exported = path.join(output, name + '-' + clip);
+        const exported = path.join(output, name + (adjusted ? '-edit-' : '-') + clip);
         await writeFile(exported, archive.subarray(dataStart, dataStart + size));
         ff(['-xerror','-i',exported,'-f','null','-']);
+        if (adjusted) {
+          const probe = execFileSync(ffmpeg.replace(/ffmpeg(\.exe)?$/, 'ffprobe$1'), ['-v','error','-of','json','-show_streams','-show_format',exported]);
+          const {streams,format} = JSON.parse(probe);
+          assert.equal(streams[0].width,90);
+          assert.equal(streams[0].height,160);
+          assert.equal(streams[1].codec_type,'audio');
+          assert.ok(Math.abs(Number(format.duration)-(ext === 'mov' ? 12 : ext === 'm4v' ? .12 : .6))<.2,format.duration);
+        }
         console.log(`PASS ${name}: ${ext} import, playback, cut and valid original-format export`);
       }
     } finally { await browser.close(); }

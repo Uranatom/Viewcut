@@ -20,7 +20,29 @@ async function initialize(file) {
   core.FS.mount(core.FS.filesystems.WORKERFS, {blobs:[{name:'source', data:file}]}, '/input');
 }
 
-function cut({clip, muxer, extension, mime}) {
+function encoding({turns,mirror,speed}, muxer) {
+  if (!Number.isFinite(speed) || speed < .1 || speed > 10) throw new Error('invalidRange');
+  const filters = [[],['transpose=clock'],['hflip','vflip'],['transpose=cclock']][turns];
+  if (mirror) filters.push('hflip');
+  filters.push('pad=ceil(iw/2)*2:ceil(ih/2)*2','setpts=PTS/'+speed);
+  if (speed < 1) filters.push('tpad=stop_mode=clone:stop_duration=2');
+  const audio = [];
+  while (speed < .5) { audio.push('atempo=0.5'); speed *= 2; }
+  while (speed > 2) { audio.push('atempo=2'); speed /= 2; }
+  audio.push('atempo='+speed,'apad=pad_dur=2');
+  const codec = muxer === 'webm'
+    ? ['-c:v','libvpx','-crf','10','-b:v','6M','-threads','1','-deadline','realtime','-c:a','libopus']
+    : ['-c:v','libx264','-preset','veryfast','-crf','18','-c:a',({avi:'libmp3lame',mpegts:'ac3'})[muxer] || 'aac'];
+  return ['-vf',filters.join(','),'-pix_fmt','yuv420p',...codec,'-af',audio.join(','),'-b:a','192k'];
+}
+
+function cut({clip, muxer, extension, mime, edits}) {
+  if (edits) return render([
+    '-ss',String(clip.start),'-t',String(clip.end-clip.start),'-i','/input/source',
+    '-map','0:V:0','-map','0:a?','-map_chapters','-1',...encoding(edits,muxer),
+    '-t',String((clip.end-clip.start)/edits.speed),
+    ...(extension === 'm2ts' ? ['-mpegts_m2ts_mode','1'] : []),
+  ],muxer,mime);
   return render([
     '-ss', String(clip.start), '-i', '/input/source', '-t', String(clip.end - clip.start),
     '-map', '0:V:0', '-map', '0:a?', '-map_chapters', '-1',
